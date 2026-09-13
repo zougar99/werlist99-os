@@ -23,16 +23,17 @@ fi
 rm -f "${APT_D}"/*.list
 apt-get update
 
-# custom metapackages first (pure Depends), then fixup, then the full list
+# the custom metapackages (werlist99-base/werlist99-desktop) are logical
+# Depends-only wrappers; their real content is the list below, installed in a
+# single apt transaction (avoids half-installed dpkg states)
 if [ -n "${LIST}" ]; then
-    dpkg --force-depends -i "${PKG_SRC}"/*.deb || true
-    apt-get -y -f install
     PACKS=$(grep -E -o '^[a-zA-Z0-9.+-]+' "${LIST}" \
         | grep -Ev '^$|^#|^werlist99-' | sort -u | tr '\n' ' ')
     if [ -n "${PACKS}" ]; then
         apt-get -y install ${PACKS}
     fi
 fi
+rm -rf "${PKG_SRC}"
 
 # restore the personal-repo apt source for the final image (see top)
 if [ -f /tmp/werlist99.list.bak ]; then
