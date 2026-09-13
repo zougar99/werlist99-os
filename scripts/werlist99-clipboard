@@ -1,0 +1,103 @@
+#!/bin/bash
+#
+# werlist99-clipboard - Clipboard History Pro (IDEA 4) - full implementation
+# Usage: werlist99-clipboard start|stop             run/stop the manager daemon
+#        werlist99-clipboard list [n]              recent items (pinned first)
+#        werlist99-clipboard search <q>            filter history
+#        werlist99-clipboard clear [sensitive]     clear all / auto-clear entries
+#        werlist99-clipboard snippet <name>|add <name> <text>
+#        werlist99-clipboard backend               print detected backend
+# Shortcut: Win+V (labwc keybind)
+#
+# Backend probe order (Debian 12 compatible):
+#   copyq   - X11/wayland via Qt (available in bookworm)
+#   clipman - wl-clipboard manager (available in bookworm, Wayland)
+#   cliphist- trixie+ (used if present)
+#
+set -euo pipefail
+
+conf="/etc/werlist99/clipboard-history.conf"
+PIN="/var/lib/werlist99/clipboard.pins"   # one item per line (pinned)
+PIDF="/run/werlist99-clipboard.pid"
+
+cfg() { grep -E "^${1}:" "$conf" | head -1 | awk '{print $2}'; }
+keep() { local k; k=$(cfg keep_items); echo "${k:-100}"; }
+
+detect_backend() {
+    for b in cliphist clipman copyq; do
+        command -v "$b" >/dev/null 2>&1 && { echo "$b"; return 0; }
+    done
+    return 1
+}
+
+backend="$(detect_backend 2>/dev/null || echo none)"
+
+start_it() {
+    case "$backend" in
+        copyq)   setsid copyq start </dev/null &> /dev/null & echo $! > "$PIDF" ;;
+        clipman) setsid clipman --no-icon </dev/null &> /dev/null & echo $! > "$PIDF" ;;
+        cliphist) setsid wl-paste --watch cliphist store </dev/null &> /dev/null & echo $! > "$PIDF" ;;
+        none)    echo "!! no clipboard manager installed (copyq / clipman / cliphist)" >&2; return 1 ;;
+    esac
+    echo "clipboard manager started: $backend"
+}
+
+stop_it() { [ -f "$PIDF" ] && kill "$(cat "$PIDF")" 2>/dev/null || true; rm -f "$PIDF"; echo "stopped"; }
+
+items() { # -> raw history (newest last for cliphist)
+    case "$backend" in
+        cliphist) cliphist list 2>/dev/null | tail -n "$(keep)" ;;
+        clipman)  clipman list 2>/dev/null | tail -n "$(keep)" ;;
+        copyq)    copyq tab '' read 0 2>/dev/null | head -n "$(keep)" || true ;;
+    esac
+}
+
+sensitive() { # filter lines that look like secrets
+    grep -aiE 'pass(word)?|secret|token|api[_-]?key|credential|BEGIN (RSA|OPENSSH|PGP)|/.ssh/' || true
+}
+
+case "${1:-}" in
+    start) start_it ;;
+    stop)  stop_it ;;
+    backend) echo "$backend" ;;
+    list)
+        n="${2:-20}"
+        echo "== PINNED =="
+        [ -f "$PIN" ] && grep -v '^#' "$PIN" | head -n "$n"
+        echo "== RECENT =="
+        items | {
+            if [ "$(cfg auto_clear_passwords)" = "true" ]; then grep -aviE 'pass(word)?|secret|token|api[_-]?key' || true; else cat; fi
+        } | tail -n "$n"
+        ;;
+    search)
+        q="${2:-}"
+        items | grep -iE "$q" | tail -n 20 || true
+        ;;
+    clear)
+        if [ "${2:-}" = "sensitive" ]; then
+            echo "Clearing entries that look like secrets"
+            items | sensitive | while read -r l; do
+                case "$backend" in
+                    cliphist) cliphist delete "${l%%$'\t'*}" 2>/dev/null || true ;;
+                esac
+            done
+        else
+            case "$backend" in
+                cliphist) cliphist wipe ;;
+                copyq)    copyq clear ;;
+                clipman)  kill -TERM "$(cat "$PIDF" 2>/dev/null)" 2>/dev/null; rm -f /tmp/clipman.* 2>/dev/null || true ;;
+            esac
+            echo "Clipboard history cleared"
+        fi
+        ;;
+    snippet)
+        case "${2:-}" in
+            add) sed -i "/name: ${3}/,+1d" "$conf" 2>/dev/null || true
+                 printf '  - name: %s\n    text: %s\n' "$3" "$4" >> "$conf"
+                 echo "snippet added: $3" ;;
+            *)   # print snippet text
+                 grep -A1 "name: ${2}" "$conf" | grep text | awk '{print $2}' ;;
+        esac
+        ;;
+    *) echo "usage: werlist99-clipboard start|stop|list|search <q>|clear [sensitive]|snippet <name>|add <name> <text>|backend" >&2; exit 1 ;;
+esac

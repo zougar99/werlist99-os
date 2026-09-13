@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+#
+# werlist99-bus - Settings App D-Bus backend (IDEA: spec-v2-part2 §7.3)
+# Owns org.werlist99.Settings on the session bus and exposes read-only
+# config access + safe CLI calls to the QML frontend (werlist99-settings).
+#
+# Usage:
+#   werlist99-bus serve            run the D-Bus service (session auto-start)
+#   werlist99-bus status           check service availability
+#   werlist99-bus get <key>        read setting (defaults -> /etc -> user)
+#   werlist99-bus set <key> <val>  write user-scope setting
+#   werlist99-bus features         list feature statuses from registry
+#   werlist99-bus call <method> [args...]   invoke a bus method (client)
+#   werlist99-bus run <argv...>    run a whitelisted read-only werlist99 CLI
+#
+# Security: RunCli only exposes read-only subcommands. Root-scoped writes are
+# never performed here; the GUI uses pkexec prompts for privileged actions.
+#
+import sys
+import os
+import subprocess
+import re
+
+import gi
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio, GLib  # noqa: E402
+
+SERVICE = "org.werlist99.Settings"
+IFACE = "org.werlist99.Settings"
+PATH = "/org/werlist99/Settings"
+
+DEFAULTS = "/usr/share/werlist99/settings.defaults"
+SYSCONF = "/etc/werlist99/settings.conf"
+USERCONF = os.path.expanduser("~/.config/werlist99/settings.conf")
+FEATURES = "/etc/werlist99/features.conf"
+
+# read-only safe commands the GUI may invoke through the bus
+# True = any (read-only) args ok ; set = allowed second arg
+SAFE = {
+    "features": True, "doctor": True, "info": True, "status": True, "version": True,
+    "layout": {"current", "list"},
+    "boot": {"list", "detect"},
+    "vault": {"status"},
+    "bandwidth": {"list", "status"},
+    "privacy": {"dashboard"},
+    "child": {"status"},
+    "focus": {"status"},
+    "night": {"status"},
+    "screentime": {"status", "report"},
+    "clipboard": {"list", "search", "backend"},
+    "phone": {"list"},
+    "sandbox": {"status"},
+    "touch": {"status"},
+    "search": {"plugins"},
+    "settings": {"get", "list"},
+}
+
+
+def read_kv(path, key):
+    """Read `key` from a werlist99 conf file (key: value)."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                if line.startswith(key + ":"):
+                    return line.split(":", 1)[1].strip().strip('"')
+    except OSError:
+        pass
+    return None
+
+
+def cfg(key):
+    for path in (USERCONF, SYSCONF, DEFAULTS):
+        v = read_kv(path, key)
+        if v is not None:
+            return v
+    return None
+
+
+def features_status():
+    out = []
+    try:
+        with open(FEATURES, encoding="utf-8") as fh:
+            for line in fh:
+                m = re.match(r"^([a-z][a-z0-9-]*):\s*\{\s*status:\s*(\w+)", line)
+                if m:
+                    out.append(f"{m.group(1)}:{m.group(2)}")
+    except OSError:
+        pass
+    return out
+
+
+def run_cli(argv):
+    if argv and argv[0] == "werlist99" and len(argv) > 1:
+        sub = argv[1]
+        rule = SAFE.get(sub)
+        if rule is True:
+            return subprocess.run(
+                ["/usr/local/bin/werlist99"] + argv[1:],
+                capture_output=True, text=True, timeout=30).stdout.rstrip()
+        if isinstance(rule, set) and len(argv) > 2 and argv[2] in rule:
+            return subprocess.run(
+                ["/usr/local/bin/werlist99"] + argv[1:],
+                capture_output=True, text=True, timeout=30).stdout.rstrip()
+    return "blocked: only read-only werlist99 commands allowed"
+
+
+class Backend(Gio.DBusInterfaceSkeleton):
+    def do_handle_method_call(self, connection, sender, object_path,
+                              interface_name, method_name, parameters,
+                              invocation):
+        try:
+            if method_name == "Get":
+                args = parameters.unpack()
+                key = args[0] if args else ""
+                v = cfg(key) or cfg(key.split(".")[-1])
+                invocation.return_value(GLib.Variant("(s)", (v or "",)))
+            elif method_name == "Set":
+                key, value = parameters.unpack()[:2]
+                os.makedirs(os.path.dirname(USERCONF), exist_ok=True)
+                lines = []
+                try:
+                    with open(USERCONF, encoding="utf-8") as fh:
+                        lines = fh.readlines()
+                except OSError:
+                    pass
+                lines = [l for l in lines if not l.startswith(key + ":")]
+                lines.append(f"{key}: \"{value}\"\n")
+                with open(USERCONF, "w", encoding="utf-8") as fh:
+                    fh.writelines(lines)
+                invocation.return_value(GLib.Variant("(s)", ("ok",)))
+            elif method_name == "GetFeatures":
+                invocation.return_value(
+                    GLib.Variant("(as)", (features_status(),)))
+            elif method_name == "RunCli":
+                argv = parameters.unpack()[0]
+                invocation.return_value(
+                    GLib.Variant("(s)", (run_cli(list(argv)),)))
+            elif method_name == "Status":
+                invocation.return_value(
+                    GLib.Variant("(s)", (f"werlist99-bus online (pid {os.getpid()})",)))
+            else:
+                invocation.return_dbus_error(IFACE + ".UnknownMethod", method_name)
+        except Exception as exc:  # noqa: BLE001
+            invocation.return_dbus_error(IFACE + ".Error", str(exc))
+
+
+def serve():
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+    skeleton = Backend.new(IFACE, Gio.DBusInterfaceFlags.NONE)
+    skeleton.export(GLib.Variant("a{sv}", {}))
+    bus.register_object(PATH, skeleton)
+    GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, 15, GLib.MainLoop().quit)  # SIGTERM
+    bus.own_name_on_connection(SERVICE, Gio.BusNameOwnerFlags.NONE)
+    GLib.MainLoop().run()
+
+
+def client_call(method, args):
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+    ts = Gio.DBusCallFlags.NONE
+    ms = 3000
+    t = {"Get": "(s)", "Set": "(ss)", "GetFeatures": "()",
+         "RunCli": "(as)", "Status": "()"}.get(method, "()")
+    vy = args if t != "()" else ()
+    try:
+        r = bus.call_sync(SERVICE, PATH, IFACE, method,
+                          GLib.Variant(t, vy), None, ts, ms, None)
+        return str(r.unpack()[0]) if r.unpack() else "ok"
+    except GLib.Error as e:
+        return f"error: {e.message}"
+
+
+def main():
+    argv = sys.argv[1:]
+    if not argv:
+        print(__doc__.split("#\n", 1)[1].strip())
+        return 0
+    cmd = argv[0]
+    if cmd == "serve":
+        serve()
+    elif cmd == "status":
+        print(client_call("Status", []))
+    elif cmd == "get":
+        print(cfg(argv[1]) if len(argv) > 1 else "")
+    elif cmd == "set":
+        if len(argv) < 3:
+            print("usage: set <key> <value>", file=sys.stderr); return 2
+        print(client_call("Set", [argv[1], argv[2]]))
+    elif cmd == "features":
+        print("\n".join(features_status()))
+    elif cmd == "call":
+        print(client_call(argv[1] if len(argv) > 1 else "Status", argv[2:]))
+    elif cmd == "run":
+        print(run_cli(argv[1:]))
+    else:
+        print(f"unknown command: {cmd}", file=sys.stderr); return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,27 @@
+#!/bin/bash
+#
+# werlist99-welcome - first-login welcome app (Qt/QML or zenity fallback)
+# Triggered once by the session on first login (flag in /etc/werlist99/first-run).
+#
+set -euo pipefail
+
+FLAG="/etc/werlist99/first-run"
+
+# skip if already shown
+if [ -f "$FLAG" ] && [ "$(cat "$FLAG")" = "done" ]; then
+    exit 0
+fi
+
+if command -v werlist99-welcome-gui >/dev/null 2>&1; then
+    werlist99-welcome-gui
+else
+    # fallback: text tour via zenity/qarma/yad
+    zenity --info --width=460 --text="Welcome to Werlist99 OS" \
+        --ok-label="Continue" 2>/dev/null || true
+    zenity --question --width=460 \
+        --text="Choose layout:\n\nHybrid (default)\nWindows 11\nmacOS\nMinimal" \
+        --ok-label="Hybrid" --cancel-label="Windows 11" 2>/dev/null || true
+fi
+
+echo "done" | sudo tee "$FLAG" >/dev/null
+echo "== Welcome tour finished"

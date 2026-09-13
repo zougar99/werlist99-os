@@ -1,0 +1,87 @@
+#!/bin/bash
+# Werlist99 OS - live-build chroot hook (V2)
+# Runs inside the target rootfs at build time.
+
+set -e
+
+echo "==> Werlist99 setup hook (chroot)"
+
+# --- 1. werlist99 scripts to /usr/local/bin ---
+for s in werlist99 \
+         werlist99-layout werlist99-mode werlist99-bg \
+         werlist99-password werlist99-format werlist99-gaming-monitor \
+         werlist99-terminal werlist99-gaming-status \
+         werlist99-snapshot werlist99-settings \
+         werlist99-bootguard \
+         werlist99-repo-build werlist99-debrand \
+         werlist99-welcome werlist99-dotfiles \
+         werlist99-set-wallpaper werlist99-appmenu \
+         werlist99-appmenu-click werlist99-control-center \
+         werlist99-overview werlist99-calendar \
+         werlist99-features \
+         werlist99-focus werlist99-child werlist99-autonight \
+         werlist99-screen-time werlist99-clipboard \
+         werlist99-bandwidth werlist99-vault \
+         werlist99-phone werlist99-search \
+         werlist99-privacy werlist99-ask \
+         werlist99-boot werlist99-sandbox \
+         werlist99-touch werlist99-wallpaper-video \
+         werlist99-bus; do
+    if [ -f "/usr/src/werlist99-scripts/$s" ]; then
+        cp "/usr/src/werlist99-scripts/$s" /usr/local/bin/
+        chmod 755 /usr/local/bin/"$s"
+    fi
+done
+
+mkdir -p /var/log/werlist99
+
+# --- 2. enable services ---
+systemctl enable dbus-broker.service
+systemctl enable earlyoom.service
+systemctl enable ananicy-cpp.service
+systemctl enable nftables.service
+systemctl enable werlist99-gaming-monitor.service
+systemctl enable hide-console.service
+systemctl enable werlist99-bootguard.service
+systemctl enable snapper-timeline.timer 2>/dev/null || true
+# passive feature timers (low resource features)
+systemctl enable werlist99-autonight.timer 2>/dev/null || true
+systemctl enable werlist99-screen-time.timer 2>/dev/null || true
+systemctl enable werlist99-child-quota.timer 2>/dev/null || true
+
+# socket-activate idle services (keep ~0 idle RAM)
+systemctl disable cups.service bluetooth.service avahi-daemon.service 2>/dev/null || true
+systemctl enable cups.socket 2>/dev/null || true
+systemctl enable bluetooth.socket 2>/dev/null || true
+
+# avoid systemd-oomd (we use earlyoom)
+systemctl disable systemd-oomd.service 2>/dev/null || true
+
+# --- 3. plymouth theme activation ---
+if [ -d /usr/share/plymouth/themes/werlist99 ]; then
+    update-alternatives --install \
+        /usr/share/plymouth/themes/default.plymouth default.plymouth \
+        /usr/share/plymouth/themes/werlist99/werlist99.plymouth 100
+    update-alternatives --set default.plymouth \
+        /usr/share/plymouth/themes/werlist99/werlist99.plymouth
+fi
+
+# --- 4. firefox de-brand (blank home/newtab policies) ---
+if [ -d /etc/firefox-esr ]; then
+    mkdir -p /etc/firefox-esr/policies
+    cat > /etc/firefox-esr/policies/policies.json <<'EOF'
+{
+  "policies": {
+    "Homepage": { "URL": "about:blank" },
+    "DisableTelemetry": true,
+    "DisableFirefoxAccounts": true,
+    "EnableTrackingProtection": { "Value": true, "Locked": false },
+    "OverrideFirstRunPage": "",
+    "OverridePostUpdatePage": "",
+    "NewTabPage": false
+  }
+}
+EOF
+fi
+
+echo "HOOK_COMPLETED_WERLIST99" >> /etc/werlist99/install.log

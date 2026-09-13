@@ -1,0 +1,319 @@
+# Werlist99 OS - DESKTOP edition package list (V2/V3)
+# Debian 12 (Bookworm) - labwc (Wayland) + Waybar
+# https://github.com/zougar99/werlist99-os
+#
+# NOTE: some packages are Bookworm-availability dependent (fonts-inter,
+# exa, yq). Drop them if the build fails; they are non-essential.
+
+# ---------- Kernel & firmware ----------
+linux-image-amd64
+linux-headers-amd64
+amd64-microcode
+intel-microcode
+firmware-linux
+firmware-linux-nonfree
+firmware-misc-nonfree
+firmware-amd-graphics
+firmware-realtek
+firmware-iwlwifi
+firmware-intel-sound
+firmware-atheros
+
+# ---------- Boot & init ----------
+plymouth
+plymouth-themes
+
+# ---------- Core system ----------
+systemd
+systemd-sysv
+dbus-broker
+systemd-zram-generator
+zram-tools
+earlyoom
+ananicy-cpp
+btrfs-progs
+snapper
+grub-btrfs
+e2fsprogs
+dosfstools
+ntfs-3g
+exfatprogs
+cryptsetup
+cryptsetup-initramfs
+nftables
+apparmor
+apparmor-utils
+sudo
+polkitd
+irqbalance
+thermald
+cpufrequtils
+
+# ---------- Wayland compositor (labwc) ----------
+labwc
+waybar
+rofi-wayland
+mako-notifier
+swaybg
+swaylock
+swaylock-effects
+grim
+slurp
+swappy
+wl-clipboard
+wtype
+wlr-randr
+xwayland
+xdg-desktop-portal-wlr
+xdg-desktop-portal-gtk
+kanshi
+swayidle
+weston
+
+# ---------- X11 fallback ----------
+openbox
+tint2
+picom
+rofi
+dunst
+xorg
+xserver-xorg-input-libinput
+xinit
+lxpolkit
+betterlockscreen
+feh
+xautolock
+xdotool
+wmctrl
+
+# ---------- Audio ----------
+pipewire
+pipewire-pulse
+pipewire-alsa
+pipewire-jack
+pipewire-audio-client-libraries
+wireplumber
+pavucontrol
+pamixer
+alsa-utils
+pulseaudio-utils
+
+# ---------- Network ----------
+network-manager
+network-manager-gnome
+wpasupplicant
+iwd
+bluetooth
+bluez
+bluez-tools
+blueman
+wireless-tools
+iw
+rfkill
+ethtool
+net-tools
+iputils-ping
+traceroute
+dnsutils
+curl
+wget
+openssh-client
+
+# ---------- Graphics ----------
+mesa-va-drivers
+intel-media-va-driver
+mesa-vdpau-drivers
+mesa-vulkan-drivers
+libva2
+libva-drm2
+libvdpau1
+vainfo
+vdpauinfo
+mesa-utils
+pciutils
+
+# ---------- Shell (unified terminal stack) ----------
+zsh
+zsh-autosuggestions
+zsh-syntax-highlighting
+bash-completion
+command-not-found
+tmux
+git
+
+# ---------- File manager (Thunar + gvfs) ----------
+thunar
+thunar-archive-plugin
+thunar-media-tags-plugin
+thunar-volman
+tumbler
+ffmpegthumbnailer
+gvfs
+gvfs-backends
+gvfs-fuse
+samba
+cifs-utils
+nfs-common
+
+# ---------- Default apps ----------
+foot
+mousepad
+nano
+vim-tiny
+micro
+galculator
+qalculate-gtk
+ristretto
+imagemagick
+gimp
+mpv
+celluloid
+ffmpeg
+pragha
+gstreamer1.0-plugins-base
+gstreamer1.0-plugins-good
+gstreamer1.0-plugins-bad
+gstreamer1.0-plugins-ugly
+gstreamer1.0-libav
+qpdfview
+poppler-utils
+evince
+xarchiver
+zip
+unzip
+p7zip-full
+rar
+unrar
+tar
+gzip
+bzip2
+xz-utils
+zstd
+flameshot
+firefox-esr
+firefox-esr-l10n-ar
+firefox-esr-l10n-fr
+webext-ublock-origin
+fcitx5
+fcitx5-mozc
+fcitx5-frontend-gtk3
+fcitx5-config-qt
+zenity
+
+# ---------- System utilities ----------
+htop
+btop
+lxtask
+neofetch
+inxi
+lshw
+lsof
+strace
+rsync
+tree
+ncdu
+duf
+bat
+exa
+fd-find
+ripgrep
+fzf
+meld
+tesseract-ocr
+tesseract-ocr-ara
+
+# ---------- Power management ----------
+tlp
+tlp-rdw
+powertop
+acpi
+acpid
+
+# ---------- Firewall & security ----------
+firewalld
+gufw
+wireguard-tools
+firejail
+apparmor
+
+# ---------- Feature backends (IDEA 1-15) ----------
+kdeconnect                    # phone integration (IDEA 3)
+redshift                      # auto night color temperature (IDEA 6)
+xclip                         # clipboard history backend (IDEA 4)
+libnotify-bin                 # notify-send for focus/screen-time alerts
+borgbackup                    # vault backups (IDEA 8)
+libinput-tools                # touch/stylus detection (IDEA 14)
+squeekboard                   # on-screen keyboard (IDEA 14)
+xournalpp                     # stylus/handwriting notes (IDEA 14)
+plocate                       # file: search index (IDEA 5)
+
+# ---------- Printing & scanning (socket-activated) ----------
+cups
+cups-filters
+printer-driver-all
+simple-scan
+sane
+sane-utils
+sane-airscan
+
+# ---------- Package management ----------
+apt-transport-https
+ca-certificates
+gnupg
+software-properties-common
+flatpak
+flatpak-xdg-utils
+appimagelauncher
+xdg-desktop-portal
+xdg-desktop-portal-gtk
+
+# ---------- Development tools (for werlist99 CLI) ----------
+build-essential
+python3
+python3-pip
+python3-gi
+gir1.2-gtk-3.0
+jq
+yq
+
+# ---------- Installer ----------
+calamares
+qt6-qpa-plugins
+
+# ---------- Live system ----------
+live-boot
+live-config
+live-config-systemd
+live-tools
+
+# ---------- Fonts ----------
+fonts-inter
+fonts-jetbrains-mono
+fonts-noto-core
+fonts-noto-ui-core
+fonts-noto-cjk
+fonts-noto-arabic
+fonts-noto-color-emoji
+fonts-noto-extra
+fonts-liberation2
+fonts-crosextra-carlito
+fonts-crosextra-caladea
+fonts-dejavu-core
+fonts-hack
+fonts-amiri
+fonts-noto-naskh-arabic
+fonts-noto-kufi-arabic
+
+# ---------- Icons & themes ----------
+papirus-icon-theme
+numix-icon-theme
+breeze-cursor-theme
+adwaita-icon-theme
+gnome-themes-extra
+gtk2-engines-murrine
+gtk2-engines-pixbuf
+qt5-style-kvantum
+
+# ---------- Custom metapackages ----------
+werlist99-base
+werlist99-desktop

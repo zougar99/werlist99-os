@@ -1,0 +1,9 @@
+[Unit]
+Description=Werlist99 screen time snapshot logger
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/werlist99/screen-time.conf
+ExecStart=/usr/local/bin/werlist99-screen-time log
+ExecStart=/usr/local/bin/werlist99-screen-time block

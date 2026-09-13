@@ -1,0 +1,117 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+jobs:
+  lint-shell:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Shellcheck all scripts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+          shellcheck -x -e SC1090,SC1091 \
+            scripts/* \
+            build/debian-live-config/config/hooks/live/*.chroot \
+            tests/*.sh \
+            build/debian-live-config/build.sh
+
+  validate-configs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate layouts.json
+        run: |
+          python3 - <<'EOF'
+          import json
+          d = json.load(open('configs/layouts.json'))
+          required = {'hybrid','windows11','macos','minimal','gaming'}
+          assert set(d['layouts']) == required, set(d['layouts']) ^ required
+          for name, layout in d['layouts'].items():
+              assert 'name' in layout and 'accent' in layout, name
+          print('layouts.json OK')
+          EOF
+
+      - name: Validate Waybar config JSON
+        run: python3 -m json.tool configs/waybar/config.json >/dev/null
+
+      - name: Validate Calamares
+        run: |
+          grep -q 'componentName: werlist99' \
+            build/debian-live-config/config/includes.chroot/etc/calamares/branding/werlist99/branding.desc
+          grep -q 'branding: werlist99' \
+            build/debian-live-config/config/includes.chroot/etc/calamares/settings.conf
+
+      - name: Package lists present (3 editions)
+        run: |
+          for e in desktop core technician; do
+            test -f "build/debian-live-config/editions/werlist99-${e}.list.chroot" \
+              || { echo "missing $e list"; exit 1; }
+          done
+
+      - name: QML <-> qrc consistency
+        run: |
+          python3 - <<'EOF'
+          import re, os
+          base = 'packages/werlist99-settings/src'
+          qrc = open(os.path.join(base, 'qml.qrc')).read()
+          missing = []
+          for m in re.findall(r'<file>([^<]+)</file>', qrc):
+              if not os.path.exists(os.path.join(base, m)):
+                  missing.append(m)
+          assert not missing, f"qrc references missing files: {missing}"
+          print('all QML resources present')
+          EOF
+
+      - name: All referenced CLI scripts exist
+        run: |
+          for s in werlist99 werlist99-layout werlist99-mode werlist99-bg \
+                   werlist99-password werlist99-format werlist99-gaming-monitor \
+                   werlist99-terminal werlist99-gaming-status werlist99-snapshot \
+                   werlist99-settings \
+                   werlist99-bootguard werlist99-repo-build werlist99-debrand \
+                   werlist99-welcome werlist99-dotfiles werlist99-set-wallpaper \
+                   werlist99-appmenu werlist99-appmenu-click werlist99-control-center \
+                   werlist99-overview werlist99-calendar \
+                   werlist99-features werlist99-focus werlist99-child \
+                   werlist99-autonight werlist99-screen-time werlist99-clipboard \
+                   werlist99-bandwidth werlist99-vault \
+                   werlist99-phone werlist99-search \
+                   werlist99-privacy werlist99-ask werlist99-boot \
+                   werlist99-sandbox werlist99-touch werlist99-wallpaper-video \
+                   werlist99-bus; do
+            test -f "scripts/$s" || { echo "missing scripts/$s"; exit 1; }
+          done
+
+      - name: Feature registry files exist
+        run: |
+          python3 - <<'EOF'
+          import os, re
+          reg = open('build/debian-live-config/config/includes.chroot/etc/werlist99/features.conf').read()
+          base = 'build/debian-live-config/config/includes.chroot/etc/werlist99'
+          for m in re.findall(r'file:\s*([\w.-]+)', reg):
+              assert os.path.exists(os.path.join(base, m)), f"missing {m}"
+          for m in re.findall(r'script:\s*([\w-]+)', reg):
+              assert os.path.exists(f'scripts/{m}'), f"missing scripts/{m}"
+          assert os.path.exists('build/debian-live-config/config/includes.chroot/usr/share/werlist99/settings.defaults')
+          print('feature registry OK')
+          EOF
+
+  build-demo:
+    runs-on: ubuntu-latest
+    if: false  # heavy; run manually or scheduled
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run live-build in container
+        run: |
+          docker run --privileged -v "$PWD":/work -w /work/build/debian-live-config \
+            debian:bookworm bash -c "
+              apt-get update && apt-get install -y live-build debootstrap squashfs-tools xorriso
+              ./build.sh
+            "

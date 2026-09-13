@@ -1,0 +1,64 @@
+#!/bin/bash
+#
+# werlist99-repo-build - rebuild local APT repository
+# /var/werlist99/repo  (deb file:// repo for werlist99 packages)
+#
+# Usage: werlist99-repo-build   (drop fresh .deb into $POOL_DIR first)
+#
+
+set -euo pipefail
+
+REPO_DIR="${REPO_DIR:-/var/werlist99/repo}"
+COMPONENT="main"
+DIST="bookworm"
+ARCH="amd64"
+POOL_DIR="$REPO_DIR/pool"
+DIST_DIR="$REPO_DIR/dists/$DIST"
+BIN_DIR="$DIST_DIR/$COMPONENT/binary-$ARCH"
+GPG_KEY="${GPG_KEY:-}"
+
+mkdir -p "$POOL_DIR" "$BIN_DIR"
+
+echo "==> Scanning packages into $BIN_DIR/Packages"
+dpkg-scanpackages "$POOL_DIR" /dev/null > "$BIN_DIR/Packages" 2>/dev/null
+gzip -9cf "$BIN_DIR/Packages" > "$BIN_DIR/Packages.gz"
+xz -c "$BIN_DIR/Packages" > "$BIN_DIR/Packages.xz" 2>/dev/null || true
+
+echo "==> Writing Release"
+cat > "$DIST_DIR/Release" <<EOF
+Origin: Werlist99
+Label: Werlist99 Repository
+Suite: stable
+Codename: $DIST
+Version: 1.0
+Architectures: $ARCH
+Components: $COMPONENT
+Date: $(date -Ru)
+EOF
+
+# generate hashes (SHA256 required by some tools)
+{
+  echo "SHA256:"
+  for f in "$REPO_DIR/dists/$DIST/Release" "$BIN_DIR/Packages" "$BIN_DIR/Packages.gz"; do
+    [ -f "$f" ] || continue
+    rel=${f#"$REPO_DIR/dists/$DIST/"}
+    echo " $(sha256sum "$f" | cut -d' ' -f1) $rel"
+  done
+} >> "$DIST_DIR/Release"
+
+if [ -n "$GPG_KEY" ]; then
+    echo "==> Signing with key $GPG_KEY"
+    gpg --default-key "$GPG_KEY" --yes -abs \
+        -o "$DIST_DIR/Release.gpg" "$DIST_DIR/Release"
+    gpg --default-key "$GPG_KEY" --yes --clearsign \
+        -o "$DIST_DIR/InRelease" "$DIST_DIR/Release"
+    gpg --output /usr/share/keyrings/werlist99-archive-keyring.gpg --export "$GPG_KEY"
+else
+    echo "!! GPG_KEY not set; repository unsigned."
+    echo "   Set GPG_KEY=<key-id> to sign and install the keyring."
+fi
+
+echo ""
+echo "==> Repository ready at $REPO_DIR"
+echo "    apt-get update      # refresh"
+echo "    apt-cache policy werlist99-desktop   # verify"

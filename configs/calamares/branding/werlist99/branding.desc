@@ -1,0 +1,28 @@
+# Werlist99 OS - Calamares branding
+# https://github.com/zougar99/werlist99-os
+
+componentName: werlist99
+
+strings:
+    productName: "Werlist99 OS"
+    productNameAr: "نظام Werlist99"
+    version: "1.0 Atlas"
+    shortVersion: "1.0"
+    versionedName: "Werlist99 OS 1.0"
+    shortVersionedName: "Werlist99 1.0"
+    bootloaderEntryName: "Werlist99"
+    productUrl: "https://github.com/zougar99/werlist99-os"
+    supportUrl: "https://github.com/zougar99/werlist99-os/issues"
+
+images:
+    productLogo: "werlist99-logo.svg"
+    productIcon: "werlist99-logo.svg"
+    productWelcome: "welcome.png"
+
+slideshow: "show.qml"
+
+style:
+    sidebarBackground: "#1E1E1E"
+    sidebarText: "#FFFFFF"
+    sidebarTextSelect: "#0078D4"
+    sidebarTextHighlight: "#FFFFFF"

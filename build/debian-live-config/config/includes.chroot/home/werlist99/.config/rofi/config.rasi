@@ -1,0 +1,16 @@
+# Werlist99 OS - default rofi config
+configuration {
+  modi: "drun,run,window";
+  display-drun: "  Apps";
+  display-window: "  Windows";
+  display-run: "  Run";
+  font: "Noto Sans 12";
+  show-icons: true;
+  sidebar-mode: false;
+  prompt: "  ";
+  disable-history: false;
+  icon-theme: "Papirus";
+  theme: "vince";
+}
+
+@theme "vince"

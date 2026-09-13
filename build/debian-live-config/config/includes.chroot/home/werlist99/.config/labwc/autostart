@@ -1,0 +1,6 @@
+#!/bin/sh
+# Werlist99 OS - labwc session autostart
+# Make executable before first login (chmod +x).
+
+# Settings backend D-Bus service (org.werlist99.Settings)
+/usr/local/bin/werlist99-bus serve &

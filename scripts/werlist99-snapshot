@@ -1,0 +1,22 @@
+#!/bin/bash
+#
+# werlist99-snapshot - create a btrfs snapshot via snapper
+# Usage: werlist99-snapshot [label]
+#
+set -euo pipefail
+
+LABEL="${1:-manual-$(date +%Y%m%d-%H%M)}"
+
+if ! command -v snapper >/dev/null 2>&1; then
+    echo "!! snapper not installed" >&2
+    exit 1
+fi
+
+if ! snapper -c root list >/dev/null 2>&1; then
+    echo "!! snapper config 'root' missing" >&2
+    exit 1
+fi
+
+snapper -c root create --description "$LABEL" --userdata "werlist99=manual"
+echo "== Snapshot created: $LABEL"
+snapper -c root list | tail -n +2 | sort -n | tail -5

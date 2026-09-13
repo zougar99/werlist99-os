@@ -1,0 +1,67 @@
+#!/bin/bash
+#
+# werlist99-boot - Multi-Boot Manager (IDEA 12)
+# Usage: werlist99-boot list|default <menuentry>|once <menuentry>
+#        werlist99-boot timeout <sec>|reorder <a>|<b>|repair|efi-backup|detect
+# Backend: grub-editenv + /etc/default/grub + grub-install/update-grub.
+# List entries from the generated /boot/grub/grub.cfg.
+#
+set -euo pipefail
+
+GRUBCFG="${GRUBCFG:-/boot/grub/grub.cfg}"
+DEFGRUB="/etc/default/grub"
+EDIR="grub-editenv /boot/grub/grubenv"
+
+entries() {
+    [ -f "$GRUBCFG" ] || { echo "!! no grub.cfg at $GRUBCFG" >&2; return 0; }
+    grep -oE "menuentry '[^']+'" "$GRUBCFG" | sed "s/menuentry '//; s/'$//"
+}
+
+case "${1:-}" in
+    list)
+        [ -f "$GRUBCFG" ] || { echo "!! no grub.cfg at $GRUBCFG (run: werlist99-boot repair)" >&2; exit 1; }
+        current=$(grub-editenv /boot/grub/grubenv list 2>/dev/null | grep '^saved_entry' | cut -d= -f2-)
+        echo "Entries (current: ${current:-default}):"
+        entries | nl -w2 -s'. '
+        ;;
+    detect)
+        sudo os-prober 2>/dev/null || echo "no other OSes detected (or os-prober disabled)"
+        ;;
+    default)
+        title="${2:-}"
+        [ -n "$title" ] || { echo "usage: default <menuentry>" >&2; exit 1; }
+        grep -qF "$title" <(entries) || { echo "unknown entry: $title" >&2; exit 1; }
+        grub-editenv /boot/grub/grubenv set saved_entry="$title"
+        sudo sed -i 's/^GRUB_DEFAULT=.*/GRUB_DEFAULT=saved/' "$DEFGRUB"
+        echo "Default OS: $title"
+        ;;
+    once)
+        title="${2:-}"
+        [ -n "$title" ] || { echo "usage: once <menuentry>" >&2; exit 1; }
+        grub-editenv /boot/grub/grubenv set next_entry="$title"
+        echo "Next boot only: $title"
+        ;;
+    timeout)
+        t="${2:-5}"
+        sudo sed -i "s/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=$t/" "$DEFGRUB"
+        sudo update-grub
+        echo "GRUB timeout: ${t}s"
+        ;;
+    reorder)
+        echo "== reorder: edit /etc/grub.d/ priorities manually =="
+        echo "  e.g. chmod -x /etc/grub.d/10_linux && chmod +x /etc/grub.d/30_os-prober"
+        ;;
+    repair)
+        sudo grub-install --target=x86_64-efi 2>/dev/null || sudo grub-install 2>/dev/null || true
+        sudo update-grub
+        echo "GRUB reinstalled + regenerated"
+        ;;
+    efi-backup)
+        dest="/var/backups/werlist99-efi-$(date +%F).img"
+        sudo dd if=/dev/disk/by-partlabel/EFI of="$dest" bs=1M 2>/dev/null \
+            || sudo dd if=/dev/nvme0n1p1 of="$dest" bs=1M 2>/dev/null \
+            || echo "!! EFI partition not found (specify manually)"
+        [ -f "$dest" ] && echo "EFI backup: $dest"
+        ;;
+    *) echo "usage: werlist99-boot list|detect|default <title>|once <title>|timeout <s>|reorder|repair|efi-backup" >&2; exit 1 ;;
+esac

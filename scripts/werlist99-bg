@@ -1,0 +1,64 @@
+#!/bin/bash
+#
+# werlist99-bg - background apps control
+# Usage: werlist99-bg list|suspend|resume|kill|suspend-all|resume-all [app]
+#
+# Readings from /etc/werlist99/background-control.conf.
+#
+
+set -euo pipefail
+
+CONF="/etc/werlist99/background-control.conf"
+
+mode=$(grep -E '^mode:' "$CONF" 2>/dev/null | head -1 | awk '{print $2}' || echo auto)
+
+list_apps() {
+    for p in /proc/[0-9]*; do
+        comm=$(cat "$p/comm" 2>/dev/null || true)
+        [ -n "$comm" ] || continue
+        state=$(awk '{print $3}' "$p/stat" 2>/dev/null || echo '?')
+        printf "%-28s %-10s\n" "$comm" "$state"
+    done | sort -u -f
+}
+
+suspend() { # SIGSTOP
+    pkill -STOP -x "$1" 2>/dev/null || echo "not running: $1"
+}
+resume() { # SIGCONT
+    pkill -CONT -x "$1" 2>/dev/null || echo "not running: $1"
+}
+killapp() {
+    pkill -TERM -x "$1" 2>/dev/null || echo "not running: $1"
+}
+
+case "${1:-}" in
+    list)        echo "mode: $mode"; list_apps ;;
+    suspend)     suspend "$2" ;;
+    resume)      resume "$2" ;;
+    kill)        killapp "$2" ;;
+
+    suspend-all)
+        for p in /proc/[0-9]*; do
+            comm=$(cat "$p/comm" 2>/dev/null) || continue
+            # skip PID1, self, and whitelist
+            pid=$(basename "$p")
+            [ "$pid" = "1" ] && continue
+            [ "$pid" = "$$" ] && continue
+            grep -qE "^(systemd|dbus-broker|labwc|pipewire|wireplumber|network-manager)$" \
+                <<<"$comm" && continue
+            kill -STOP "$pid" 2>/dev/null || true
+        done
+        echo "Suspended all background apps" ;;
+
+    resume-all)
+        for p in /proc/[0-9]*; do
+            kill -CONT "$(basename "$p")" 2>/dev/null || true
+        done
+        echo "Resumed all processes" ;;
+
+    mode|auto)
+        # toggle mode in config (auto = auto-suspend policy)
+        sed -i "s/^mode: .*/mode: ${2}/" "$CONF" 2>/dev/null && echo "mode: $2" || echo "cannot edit $CONF" >&2 ;;
+
+    *) echo "usage: werlist99-bg [list|suspend|resume|kill|suspend-all|resume-all|mode] [app|mode]" >&2; exit 1 ;;
+esac

@@ -1,0 +1,9 @@
+[Unit]
+Description=Werlist99 bandwidth shaping (tc) apply at boot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/werlist99-bandwidth apply
+RemainAfterExit=yes

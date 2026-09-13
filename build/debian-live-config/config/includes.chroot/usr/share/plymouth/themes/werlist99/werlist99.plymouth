@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Werlist99
+Description=Werlist99 OS Boot Theme
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/werlist99
+ScriptFile=/usr/share/plymouth/themes/werlist99/werlist99.script

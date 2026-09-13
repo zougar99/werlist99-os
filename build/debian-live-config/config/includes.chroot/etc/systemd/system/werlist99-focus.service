@@ -1,0 +1,14 @@
+[Unit]
+Description=Werlist99 Focus Mode state manager
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=DISPLAY=:0
+ExecStart=/usr/local/bin/werlist99-focus status
+ExecStop=/usr/local/bin/werlist99-focus stop
+
+[Install]
+WantedBy=default.target

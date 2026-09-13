@@ -1,0 +1,34 @@
+/* Werlist99 OS - waybar skel style (V2) */
+* {
+    font-family: 'Inter', 'Noto Sans Arabic', sans-serif;
+    font-size: 13px;
+    border: none;
+    border-radius: 0;
+}
+
+window#waybar {
+    background-color: rgba(30, 30, 30, 0.95);
+    color: #ffffff;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+#custom-start {
+    font-size: 20px;
+    padding: 0 12px;
+    color: #0078D4;
+}
+
+#clock { padding: 0 16px; font-weight: 500; }
+#network, #pulseaudio, #battery, #tray, #custom-gaming { padding: 0 12px; }
+
+#battery.charging { color: #4CAF50; }
+#battery.warning  { color: #FF9800; }
+#battery.critical { color: #F44336; }
+
+tooltip {
+    background-color: rgba(30, 30, 30, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 10px;
+}
+
+tooltip label { color: #ffffff; padding: 6px 10px; }

@@ -1,0 +1,95 @@
+#!/bin/bash
+#
+# werlist99-layout - switch desktop layout presets
+# Usage: werlist99-layout set|list|get [hybrid|windows11|macos|minimal|gaming]
+#
+# A layout is a JSON profile in /etc/werlist99/layouts.json.
+# This tool regenerates the running session's Waybar/labwc config
+# from the selected profile and persists the choice.
+#
+
+set -euo pipefail
+
+LAYOUTS="/etc/werlist99/layouts.json"
+STATE="${XDG_CONFIG_HOME:-$HOME/.config}/werlist99/layout.current"
+WAYBAR_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/waybar"
+
+VALID=(hybrid windows11 macos minimal gaming)
+
+usage() {
+    grep '^#' "$0" | sed 's/^# \{0,1\}//' | sed -n '/^Usage:/,/^$/p'
+    exit 0
+}
+
+cmd="${1:-}"
+[ "$cmd" != "help" ] || usage
+
+case "$cmd" in
+    list)
+        python3 - "$LAYOUTS" <<'EOF'
+import json, sys
+d = json.load(open(sys.argv[1]))["layouts"]
+for k, v in d.items():
+    mark = " *" if k == v.get("_active") else ""
+    print(f"{k:12} {v['name']}{mark}")
+EOF
+        ;;
+
+    get|current)
+        cat "$STATE" 2>/dev/null || echo hybrid
+        ;;
+
+    set)
+        name="${2:-}"
+        if ! [[ " ${VALID[*]} " =~ " $name " ]]; then
+            echo "Unknown layout: $name" >&2
+            echo "Valid: ${VALID[*]}" >&2
+            exit 1
+        fi
+
+        mkdir -p "$(dirname "$STATE")"
+        echo "$name" > "$STATE"
+
+        # persist active marker in layouts.json for `werlist99 status`
+        python3 - "$LAYOUTS" "$name" <<'EOF'
+import json, sys
+p, active = sys.argv[1], sys.argv[2]
+d = json.load(open(p))
+for k in d["layouts"]:
+    d["layouts"][k]["_active"] = (k == active)
+json.dump(d, open(p, "w"), indent=2, ensure_ascii=False)
+EOF
+
+        # regenerate waybar config from layout preset (best effort)
+        if command -v waybar >/dev/null 2>&1 && [ -d "$WAYBAR_DIR" ]; then
+            python3 - "$LAYOUTS" "$name" "$WAYBAR_DIR" <<'EOF'
+import json, sys, os
+layouts, active, outdir = json.load(open(sys.argv[1]))["layouts"], sys.argv[2], sys.argv[3]
+p = layouts[active]
+bar = p.get("top_bar", {}) if p.get("top_bar", {}).get("enabled") else p.get("bottom_bar", {})
+mods = []
+for side in ("left", "center", "right"):
+    for m in bar.get(f"modules_{side}", []):
+        mods.append({"module": m, "side": side})
+cfg = {
+    "layer": "top",
+    "position": bar.get("position", "top"),
+    "height": bar.get("height", 32),
+    "spacing": 8,
+    "modules-left": [m["module"] for m in mods if m["side"] == "left"],
+    "modules-center": [m["module"] for m in mods if m["side"] == "center"],
+    "modules-right": [m["module"] for m in mods if m["side"] == "right"],
+}
+os.makedirs(outdir, exist_ok=True)
+json.dump(cfg, open(os.path.join(outdir, "config"), "w"), indent=2)
+EOF
+            pkill -SIGUSR2 waybar 2>/dev/null || true
+        fi
+
+        echo "Layout set: $name"
+        ;;
+
+    *)
+        usage
+        ;;
+esac

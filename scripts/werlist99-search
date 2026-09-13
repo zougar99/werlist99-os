@@ -1,0 +1,115 @@
+#!/bin/bash
+#
+# werlist99-search - Smart Search (IDEA 5) - universal search
+# Usage: werlist99-search <query>         one-shot results (plain text)
+#        werlist99-search rofi            interactive picker (rofi dmenu)
+#        werlist99-search plugins         list available plugins
+# Plugins (type prefixes):
+#   calc:<expr>   safe calculator         pass:<len>   new password
+#   hash:<text>   md5/sha256              color:#hex   color info
+#   :<name>:      emoji lookup            cmd:<name>   launch app
+#   set:<key>     read a setting          file:<q>     plocate search
+# Shortcut: Win+Space (labwc keybind)
+#
+set -euo pipefail
+
+tmpq="${1:-}"
+
+calc() { # calc <expr> - safe eval (no attribute access, whitelisted names)
+    python3 - "$1" <<'PY' 2>/dev/null || true
+import sys, ast, math
+names = {"e": math.e, "pi": math.pi, "sin": math.sin, "cos": math.cos,
+         "tan": math.tan, "sqrt": math.sqrt, "log": math.log,
+         "log10": math.log10, "abs": abs, "floor": math.floor, "ceil": math.ceil}
+s = sys.argv[1].replace("^", "**")
+try:
+    tree = ast.parse(s, mode="eval")
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Attribute):
+            raise SystemExit(1)
+        if isinstance(n, ast.Name) and n.id not in names:
+            raise SystemExit(1)
+    print("calc:", eval(compile(tree, "<calc>", "eval"), {"__builtins__": {}}, names))
+except SystemExit:
+    raise
+except Exception:
+    raise SystemExit(1)
+PY
+}
+
+passgen() { # passgen <len>
+    len="${1:-16}"
+    tr -dc 'A-Za-z0-9_#@!?%^&*-' < /dev/urandom | head -c "$len" | tr -d '\n' \
+        | sed "s/^/pass:$len /" || true
+}
+
+hash() {
+    printf '%s' "$1" > /tmp/werlist99.hash.in
+    printf '  md5:    %s\n' "$(md5sum < /tmp/werlist99.hash.in | cut -d' ' -f1)"
+    printf '  sha256: %s\n' "$(sha256sum < /tmp/werlist99.hash.in | cut -d' ' -f1)"
+    rm -f /tmp/werlist99.hash.in
+}
+
+color() { # color <#hex>
+    hex="${1//#/}"
+    [ ${#hex} -eq 6 ] || return 0
+    r=$((16#${hex:0:2})); g=$((16#${hex:2:2})); b=$((16#${hex:4:2}))
+    echo "color: $hex  ->  rgb($r, $g, $b)"
+}
+
+emoji() { # emoji <:name:>
+    name="${1//:/}"
+    grep -niE "${name}" <<'EOF' | head -5 || true
+smile 😊
+heart ❤️
+fire 🔥
+star ⭐
+thumbsup 👍
+rocket 🚀
+check ✅
+warning ⚠️
+party 🎉
+key 🔑
+EOF
+}
+
+run_plugins() { # run_plugins <raw>
+    local q="$1"
+    case "$q" in
+        calc:*)    calc "${q#calc:}" ;;
+        pass:*)    passgen "${q#pass:}" ;;
+        hash:*)    hash "${q#hash:}" ;;
+        color:#*)  color "${q#color:}" ;;
+        :*:)       emoji "$q" ;;
+        cmd:*)     echo "cmd: launch ${q#cmd:}"
+                   command -v "${q#cmd:}" >/dev/null 2>&1 && echo "  run: ${q#cmd:}" ;;
+        set:*)     /usr/local/bin/werlist99-settings --user get "${q#set:}" 2>/dev/null \
+                       || echo "unknown setting: ${q#set:}" ;;
+        file:*)    command -v plocate >/dev/null 2>&1 && plocate -l 10 "${q#file:}" 2>/dev/null || echo "file: install plocate" ;;
+        *)         # default: calculator attempt + app match
+                   if [[ "$q" =~ ^[0-9.+\-*/%^()\s]+$ ]] && [[ "$q" =~ [0-9] ]]; then
+                       calc "$q"
+                   fi
+                   for d in /usr/share/applications; do
+                       [ -d "$d" ] || continue
+                       grep -lE "Name=$q" "$d"/*.desktop 2>/dev/null | head -3 | while read -r f; do
+                           printf 'app: %s -> %s\n' "$q" "$(grep -m1 '^Exec=' "$f" | sed 's/^Exec=//')"
+                       done
+                   done
+                   ;;
+    esac
+}
+
+case "$tmpq" in
+    rofi)
+        command -v rofi >/dev/null 2>&1 || { echo "!! rofi not installed" >&2; exit 1; }
+        sel=$(rofi -dmenu -p "Search" -i -theme-str 'window{width:60%;}' 2>/dev/null)
+        [ -n "$sel" ] && /usr/local/bin/werlist99-search "$sel"
+        ;;
+    plugins) echo "calc:  pass:  hash:  color:  :name:  cmd:  set:  file:" ;;
+    "")
+        echo "usage: werlist99-search <query> | rofi | plugins" >&2; exit 1 ;;
+    *)
+        run_plugins "$tmpq"
+        ;;
+esac

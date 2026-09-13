@@ -1,0 +1,13 @@
+#!/bin/bash
+#
+# werlist99-gaming-status - Waybar module: JSON output for Gaming Mode state
+# Output: {"text":"","tooltip":"Gaming Mode"|"Gaming Mode: ON","class":"gaming-on|gaming-off"}
+#
+set -euo pipefail
+
+STATE_FILE="/var/run/werlist99-gaming.state"
+if [ -f "$STATE_FILE" ]; then
+    echo '{"text":"🎮","tooltip":"Gaming Mode: ON","class":"gaming-on"}'
+else
+    echo '{"text":"","tooltip":"Gaming Mode: OFF","class":"gaming-off"}'
+fi

@@ -1,0 +1,10 @@
+[Unit]
+Description=Werlist99 Vault scheduled backup
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+RandomizedDelaySec=3600
+Persistent=true
+
+[Install]
+WantedBy=timers.target

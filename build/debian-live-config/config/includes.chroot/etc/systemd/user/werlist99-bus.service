@@ -1,0 +1,13 @@
+[Unit]
+Description=Werlist99 Settings backend (D-Bus)
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/werlist99-bus serve
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target

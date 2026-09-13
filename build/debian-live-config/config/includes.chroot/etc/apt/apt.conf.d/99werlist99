@@ -1,0 +1,17 @@
+# Werlist99 OS - apt optimization (V2)
+# /etc/apt/apt.conf.d/99werlist99
+
+# No recommends/suggests (keep the system lean)
+APT::Install-Recommends "false";
+APT::Install-Suggests "false";
+APT::AutoRemove::RecommendsImportant "false";
+APT::AutoRemove::SuggestsImportant "false";
+
+# Don't keep downloaded .deb (pacman-like cleanup)
+APT::Keep-Downloaded-Packages "false";
+DPkg::Post-Invoke {"echo 'Cleaning...'; apt-get clean;";};
+
+# Parallel / pipelined downloads
+Acquire::Queue-Mode "host";
+Acquire::http::Pipeline-Depth "5";
+Acquire::Retries "3";

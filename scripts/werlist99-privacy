@@ -1,0 +1,67 @@
+#!/bin/bash
+#
+# werlist99-privacy - Privacy Dashboard (IDEA 7) - full implementation
+# Usage: werlist99-privacy dashboard|apps|mic|cam|network|dns|blocks|paranoid <on|off>
+# Collects from: /proc, lsof, journalctl (camera/mic), firewalld+nftables logs.
+# Landing spot: Settings > Privacy & Security > Dashboard (FeaturesPage).
+# Shortcut: none (page-driven).
+#
+set -euo pipefail
+
+logf() { journalctl -k --since "24 hours ago" 2>/dev/null || true; }
+
+mic_cam() {
+    echo "== Camera =="
+    lsof /dev/video* 2>/dev/null | awk 'NR>1{print $1" (pid "$2")"}' | sort -u || echo "  not in use"
+    echo "== Microphone =="
+    lsof /dev/snd/* 2>/dev/null | awk 'NR>1{print $1" (pid "$2")"}' | sort -u || echo "  not in use"
+}
+
+network() {
+    echo "== Active connections (top apps) =="
+    ss -tunap 2>/dev/null | awk 'NR>1{split($0,a,"users:("); if(a[2]){split(a[2],b,")"); split(b[1],c,"\""); print "  " c[2]} }' \
+        | sort | uniq -c | sort -rn | head -8 || true
+}
+
+dnslog() {
+    echo "== DNS queries (last 100) =="
+    journalctl -u systemd-resolved --since "24 hours ago" 2>/dev/null \
+        | grep -oE 'Query A+? [^ ]+' | tail -100 | sort | uniq -c | sort -rn | head -10 || echo "  systemd-resolved not used"
+}
+
+fw_blocks() {
+    echo "== Firewall blocks (24h) =="
+    local n
+    n=$( (nft list ruleset 2>/dev/null; journalctl -k 2>/dev/null | grep -iE 'DROP|REJECT') | grep -icE 'drop|reject' || true)
+    echo "  blocked attempts: ${n:-0}"
+    journalctl -k 2>/dev/null | grep -iE 'drop|reject' | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' | sort | uniq -c | sort -rn | head -5 || true
+}
+
+paranoid() {
+    if [ "$1" = "on" ]; then
+        sudo /usr/local/bin/werlist99-settings set privacy.paranoid true --user 2>/dev/null || true
+        echo "Paranoid mode: ON (deny-by-default toast set; block apps via firewalld/apparmor)"
+    else
+        sudo /usr/local/bin/werlist99-settings set privacy.paranoid false --user 2>/dev/null || true
+        echo "Paranoid mode: OFF"
+    fi
+}
+
+case "${1:-}" in
+    dashboard|status)
+        echo "== Privacy dashboard =="; echo ""
+        mic_cam; echo ""; network; echo ""; dnslog; echo ""; fw_blocks
+        ;;
+    mic)  echo "== Microphone =="; lsof /dev/snd/* 2>/dev/null | awk 'NR>1{print $1}' | sort -u || echo "not in use" ;;
+    cam)  echo "== Camera ==";     lsof /dev/video* 2>/dev/null | awk 'NR>1{print $1}' | sort -u || echo "not in use" ;;
+    network) network ;;
+    dns)  dnslog ;;
+    blocks) fw_blocks ;;
+    keylog)
+        echo "== Keylogging check =="
+        ls /dev/input/ 2>/dev/null | head -3
+        pgrep -af -i keylogger 2>/dev/null || echo "  no suspicious processes"
+        ;;
+    paranoid) [ -n "${2:-}" ] && paranoid "$2" || echo "usage: paranoid <on|off>" >&2 ;;
+    *) echo "usage: werlist99-privacy dashboard|mic|cam|network|dns|blocks|keylog|paranoid <on|off>" >&2; exit 1 ;;
+esac

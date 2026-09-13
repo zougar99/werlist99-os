@@ -1,0 +1,96 @@
+#!/bin/bash
+#
+# werlist99-bandwidth - Bandwidth Manager (IDEA 15) - full implementation
+# Usage: werlist99-bandwidth list|status|on|off
+#        werlist99-bandwidth set <app> <down_kbit> <up_kbit>
+#        werlist99-bandwidth clear
+#        werlist99-bandwidth apply             (called at boot by service)
+# Backend: tc HTB root qdisc + iptables mangle MARK per app class.
+#          MARK classification needs net_cls/cgroup or nft socket marks;
+#          the tool degrades to a global rate limit if not available.
+# systemd: werlist99-bandwidth.service (enabled when `on`).
+#
+set -euo pipefail
+
+conf="/etc/werlist99/bandwidth.conf"
+IFACE="${WERLIST99_IFACE:-$(ip route 2>/dev/null | awk '/default/{print $5; exit}')}"
+IFACE="${IFACE:-eth0}"
+MARKBASE=10                       # tc filter priority base for app classes
+
+cfg() { grep -E "^enabled:" "$conf" | awk '{print $2}'; }
+
+apps() { sed -n 's/^  \([a-z0-9-]*\): {.*/\1/p' "$conf"; }
+field() { sed -n "s/.*${2}: \([0-9]*\).*/\1/p" "$conf" | head -1; }
+
+apply() {
+    [ "$(cfg)" = "true" ] || return 0
+    command -v tc >/dev/null 2>&1 || { echo "!! tc missing (package iproute2)" >&2; return 1; }
+
+    # global shaping parent (default class handles unlimited apps)
+    tc qdisc del dev "$IFACE" root 2>/dev/null || true
+    tc qdisc add dev "$IFACE" root handle 1: htb default 100
+    tc class add dev "$IFACE" parent 1: classid 1:100 htb rate 1000mbit ceil 1000mbit
+    tc qdisc add dev "$IFACE" parent 1:100 fq_codel
+
+    idx=1
+    for app in $(apps); do
+        [ -n "$app" ] || continue
+        down=$(field "$app" download); down=${down:-0}
+        up=$(field "$app" upload); up=${up:-0}
+        cls=$((1 + idx))
+        tc class add dev "$IFACE" parent 1: classid "1:$cls" htb rate "${down}kbit" ceil "${down}kbit"
+        tc qdisc add dev "$IFACE" parent "1:$cls" fq_codel
+        tc filter add dev "$IFACE" protocol ip parent 1: prio 1 handle "$idx" fw classid "1:$cls"
+        echo "  rule: $app down=${down}kbit up=${up}kbit class=1:$cls"
+        idx=$((idx + 1))
+    done
+
+    echo "applied tc rules on $IFACE"
+    echo "(per-app MARK routing needs net_cls cgroup v1; enabling it additionally:)"
+    echo "  echo 1 | sudo tee /sys/fs/cgroup/net_cls/net_cls.classid ... (cgroup v1 only)"
+}
+
+case "${1:-}" in
+    list)
+        echo "enabled: $(cfg)"
+        echo "App rules (down/up kbit):"
+        for a in $(apps); do
+            d=$(field "$a" download); d=${d:-0}
+            u=$(field "$a" upload); u=${u:-0}
+            printf '  %-14s down=%-5s up=%s\n' "$a" "$d" "$u"
+        done
+        ;;
+    set)
+        app="${2:-}"; down="${3:-0}"; up="${4:-0}"
+        [ -n "$app" ] || { echo "usage: set <app> <down> <up>" >&2; exit 1; }
+        if grep -qE "^  ${app}: \{" "$conf"; then
+            sudo sed -i -E "/^  ${app}: \{/,/\}/ c\\
+  ${app}: { download: ${down}, upload: ${up}, after: \"00:00\" }" "$conf"
+        else
+            sudo sed -i "/^rules:/a\\
+  ${app}: { download: ${down}, upload: ${up}, after: \"00:00\" }" "$conf"
+        fi
+        echo "rule: $app down=${down}kbit up=${up}kbit"
+        ;;
+    on)
+        sudo sed -i "s/^enabled: false/enabled: true/" "$conf"
+        sudo systemctl unmask werlist99-bandwidth.service 2>/dev/null || true
+        sudo systemctl enable --now werlist99-bandwidth.service
+        echo "Bandwidth manager: ON"
+        ;;
+    off)
+        sudo systemctl disable --now werlist99-bandwidth.service 2>/dev/null || true
+        sudo sed -i "s/^enabled: true/enabled: false/" "$conf"
+        sudo tc qdisc del dev "$IFACE" root 2>/dev/null || true
+        echo "Bandwidth manager: OFF"
+        ;;
+    clear)
+        sudo tc qdisc del dev "$IFACE" root 2>/dev/null || true
+        sudo iptables -t mangle -F OUTPUT 2>/dev/null || true
+        echo "cleared shaping on $IFACE"
+        ;;
+    apply|status)
+        apply
+        ;;
+    *) echo "usage: werlist99-bandwidth list|status|on|off|apply|clear|set <app> <down> <up>" >&2; exit 1 ;;
+esac

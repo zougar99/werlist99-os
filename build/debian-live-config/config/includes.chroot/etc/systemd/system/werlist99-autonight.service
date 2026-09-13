@@ -1,0 +1,11 @@
+[Unit]
+Description=Werlist99 auto night mode (apply theme per schedule)
+After=systemd-user-sessions.service network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/werlist99/night-mode.conf
+ExecStart=/usr/local/bin/werlist99-autonight apply
+
+[Install]
+WantedBy=multi-user.target

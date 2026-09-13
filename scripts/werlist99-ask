@@ -1,0 +1,59 @@
+#!/bin/bash
+#
+# werlist99-ask - AI Assistant (IDEA 9) - local & offline
+# Usage: werlist99 ask "<question>"
+#        werlist99-ask install [model]      # fetch ollama + pull model
+#        werlist99-ask status
+#        werlist99-ask models
+# Engine: ollama (local only, ~4-8GB). Shortcut: Win+A (labwc keybind).
+#
+set -euo pipefail
+
+OLLAMA=/usr/local/bin/ollama
+MODEL="${WERLIST99_AI_MODEL:-llama3:8b}"
+
+ensure_ollama() { command -v ollama >/dev/null 2>&1 || { echo "!! ollama not installed (werlist99 ask install)" >&2; exit 1; }; }
+
+system_ctx() {
+    printf 'You are the Werlist99 OS assistant running locally on this Debian system. '
+    printf 'Answer concisely. System: %s | kernel %s | user %s | distro %s.\n\n' \
+        "$(hostname 2>/dev/null || echo unknown)" \
+        "$(uname -r 2>/dev/null || echo unknown)" \
+        "$(id -un 2>/dev/null || echo unknown)" \
+        "$(awk -F= '/PRETTY_NAME/{print $2}' /etc/os-release 2>/dev/null | tr -d '"' || echo Werlist99)"
+    printf 'User question: %s\n' "$1"
+}
+
+case "${1:-}" in
+    status)
+        if command -v ollama >/dev/null 2>&1 && pgrep -x ollama >/dev/null; then
+            echo "Assistant: ON ($(ollama list 2>/dev/null | awk 'NR>1{print $1}' | head -1 || echo no-model))"
+        elif command -v ollama >/dev/null 2>&1; then
+            echo "Assistant: installed, daemon not running (start: ollama serve &)"
+        else
+            echo "Assistant: not installed (werlist99 ask install)"
+        fi
+        ;;
+    install)
+        model="${2:-$MODEL}"
+        if ! command -v ollama >/dev/null 2>&1; then
+            echo "== Fetching ollama (amdgpu/cpu build by default)"
+            curl -fsSL https://ollama.com/install.sh 2>/dev/null | sh || \
+                { echo "!! curl install failed; download from https://ollama.com/download manually" >&2; exit 1; }
+        fi
+        ( setsid ollama serve </dev/null &> /var/log/werlist99/ollama.log & ) 2>/dev/null || true
+        sleep 3
+        echo "== Pulling model: $model (this may take minutes)"
+        ollama pull "$model"
+        echo "Assistant installed. Shortcut: Win+A | CLI: werlist99 ask \"...\""
+        ;;
+    models)
+        ensure_ollama
+        ollama list 2>/dev/null || true
+        ;;
+    *)
+        ensure_ollama
+        [ -n "${1:-}" ] || { echo "usage: werlist99 ask \"question\"" >&2; exit 1; }
+        ollama run "$MODEL" "$(system_ctx "${1:-}")" 2>/dev/null || echo "!! ollama daemon not reachable (start it, then retry)"
+        ;;
+esac

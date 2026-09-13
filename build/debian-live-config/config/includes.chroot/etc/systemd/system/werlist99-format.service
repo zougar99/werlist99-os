@@ -1,0 +1,21 @@
+# Werlist99 OS - Format Mode
+# Booted from GRUB entry "Format & Reset Werlist99"
+# Runs werlist99-format on a clean TTY.
+
+[Unit]
+Description=Werlist99 Format Mode
+DefaultDependencies=no
+Conflicts=rescue.target
+After=systemd-udev-settle.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/werlist99-format
+StandardInput=tty
+StandardOutput=tty
+TTYPath=/dev/tty1
+StandardError=tty
+
+[Install]
+RequiredBy=rescue.target
+WantedBy=multi-user.target

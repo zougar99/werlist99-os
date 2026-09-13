@@ -1,0 +1,22 @@
+# Werlist99 OS - fstab template (Btrfs, five subvolumes + tmpfs)
+# Installed/filled by the Calamares fstab module during install.
+# UUIDs here are placeholders.
+
+# Root subvolume
+UUID=xxx  /            btrfs  defaults,noatime,compress=zstd:3,subvol=@           0  1
+# Home
+UUID=xxx  /home        btrfs  defaults,noatime,compress=zstd:3,subvol=@home       0  2
+# Snapshots (mount point for snapper + grub-btrfs)
+UUID=xxx  /.snapshots  btrfs  defaults,noatime,compress=zstd:3,subvol=@snapshots  0  2
+# Logs & cache isolated from snapshots (avoid throwing away logs)
+UUID=xxx  /var/log     btrfs  defaults,noatime,compress=zstd:3,subvol=@log        0  2
+UUID=xxx  /var/cache   btrfs  defaults,noatime,compress=zstd:3,subvol=@cache      0  2
+
+# tmpfs /tmp (on RAM, cleared on reboot)
+tmpfs     /tmp         tmpfs  defaults,noatime,mode=1777  0  0
+
+# EFI system partition
+UUID=xxx  /boot/efi    vfat   defaults,noatime  0  2
+
+# Optional disk swap (low priority; zram is primary)
+# UUID=xxx none         swap   sw,pri=10  0  0

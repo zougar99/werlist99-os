@@ -1,0 +1,23 @@
+#!/bin/bash
+#
+# werlist99-terminal - Quake-style drop-down terminal (F12)
+# Uses foot as server + footclient for instant spawn (Wayland).
+# Falls back to xfce4-terminal on X11.
+#
+set -euo pipefail
+
+SESSION=$(printenv XDG_SESSION_TYPE || echo unknown)
+
+case "$SESSION" in
+    wayland*)
+        # start foot server once, then connect as client (fast 5ms)
+        if ! pgrep -x foot >/dev/null 2>&1; then
+            foot --server &
+            sleep 0.5
+        fi
+        exec footclient
+        ;;
+    *)
+        exec xfce4-terminal --drop-down
+        ;;
+esac

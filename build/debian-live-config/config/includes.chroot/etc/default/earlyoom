@@ -1,0 +1,9 @@
+# Werlist99 OS - earlyoom defaults (V2)
+# /etc/default/earlyoom
+
+# Kill below 5% free RAM / 10% free swap
+# Avoid system core, prefer heavy GUI apps
+EARLYOOM_ARGS="-m 5 -s 10 --avoid '(^|/)(init|systemd|Xorg|labwc|waybar)$' --prefer '(^|/)(firefox|chromium|electron|code)$'"
+
+# extra systemd services to avoid killing
+EARLYOOM_EXTRA_SERVICES=""

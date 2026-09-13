@@ -1,0 +1,44 @@
+#!/bin/bash
+#
+# werlist99-bootguard - detect consecutive failed boots, offer snapshot rollback
+# Service: werlist99-bootguard.service (runs before display manager)
+#
+set -euo pipefail
+
+STATE_DIR="/var/lib/werlist99"
+FAIL_FILE="$STATE_DIR/boot-failures"
+MAX_FAILS=2
+
+mkdir -p "$STATE_DIR"
+
+# --- read failure counter ---
+FAILS=0
+[ -f "$FAIL_FILE" ] && FAILS=$(cat "$FAIL_FILE")
+
+# --- was the previous boot clean (got to desktop)? ---
+# werlist99-bootguard-ok is triggered by the session on success,
+# which resets the counter.
+clear_failures() {
+    echo 0 > "$FAIL_FILE"
+}
+[ -f "$STATE_DIR/last-boot-ok" ] && { clear_failures; rm -f "$STATE_DIR/last-boot-ok"; }
+FAILS=$(cat "$FAIL_FILE")
+
+echo "== Bootguard: consecutive-failures=$FAILS"
+
+if [ "$FAILS" -ge "$MAX_FAILS" ]; then
+    echo "!! Two consecutive failed boots detected."
+    LAST=$(snapper -c root list --columns number,date,description,userdata --csv 2>/dev/null \
+           | tail -n +3 | sort -n | head -1 | cut -d, -f1 || true)
+    if [ -n "$LAST" ]; then
+        echo "    Candidate snapshot: $LAST"
+        read -rp "    Rollback and boot it? [y/N] " answer
+        case "$answer" in
+            y|Y|yes) snapper -c root rollback "$LAST" || true ;;
+            *) echo "    Continuing with current system." ;;
+        esac
+    fi
+else
+    echo "    OK — continuing normal boot."
+fi
+exit 0

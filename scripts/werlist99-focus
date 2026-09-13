@@ -1,0 +1,164 @@
+#!/bin/bash
+#
+# werlist99-focus - Focus Mode (IDEA 2) - full implementation
+# Usage: werlist99-focus start <light|deep|ultra> [minutes]
+#        werlist99-focus stop
+#        werlist99-focus status
+#        werlist99-focus report [day|week]
+# Shortcut: Win+F (labwc keybind)
+#
+# Levels:
+#   light - hide notifications, mute sounds
+#   deep  - + block distracting apps
+#   ultra - + grayscale best-effort, block all but whitelist
+# Pomodoro end + break reminders via notify-send (libnotify-bin).
+#
+set -euo pipefail
+
+conf="/etc/werlist99/focus-mode.conf"
+STATE="/run/werlist99-focus.active"      # level|start_epoch|end_epoch|pid
+MARK="/run/werlist99-focus.last-break"   # epoch token for reminder pacing
+LOG="/var/log/werlist99/focus.log"
+
+cfg() { # cfg <key> -> value
+    grep -E "^${1}:" "$conf" 2>/dev/null | head -1 | awk '{print $2}' | tr -d '"'
+}
+list_at() { # list_at <key> -> space-separated section entries
+    sed -n '/^'"$1"':/,/^[a-z_]*:/p' "$conf" 2>/dev/null | grep -E '^\s+- ' | awk '{print $2}'
+}
+
+notify() { # notify <summary> <body>
+    command -v notify-send >/dev/null 2>&1 && \
+        notify-send --app-name="Focus Mode" "$1" "$2" 2>/dev/null || \
+        echo "[focus] $1: $2"
+}
+
+is_active() { [ -f "$STATE" ]; }
+
+level_actions() { # level_actions <level> -> actions
+    list_at "$1"
+}
+has_action() { # has_action <level> <action>
+    level_actions "$1" | grep -qx "$2"
+}
+
+# --- active blocking daemon (detached) ---
+run_monitor() { # run_monitor <level> <end_epoch>
+    local level="$1" end="$2"
+    mkdir -p /run/werlist99
+    while [ -f "$STATE" ]; do
+        level=$(cut -d'|' -f1 "$STATE" 2>/dev/null || echo "$level")
+        now=$(date +%s)
+        # pomodoro finished -> notify + auto stop
+        if [ "$now" -ge "$end" ]; then
+            notify "Focus session complete" "Great job. Take a break."
+            logger -t werlist99-focus "session ended level=$level"
+            rm -f "$STATE" "$MARK"; exit 0
+        fi
+        # break reminder pacing
+        every=$(cfg break_reminder_every); every=${every:-25}
+        last=$(cat "$MARK" 2>/dev/null || echo 0)
+        if [ $((now - last)) -ge $((every * 60)) ]; then
+            notify "Break reminder" "Eyes rest: 20-20-20 (look 20ft, 20s)."
+            echo "$now" > "$MARK"
+        fi
+        # enforcement
+        if has_action "$level" block-distracting-apps; then
+            for app in $(list_at distracting_apps); do
+                pkill -STOP -x "$app" 2>/dev/null || true
+            done
+        fi
+        if has_action "$level" block-all-but-whitelist; then
+            local allow="(systemd|dbus-broker|pipewire|wireplumber|labwc|openbox|tint2|waybar|mako|dunst|foot|bash|zsh)"
+            local w
+            for w in $(list_at allowed_apps); do allow="$allow|$w"; done
+            for p in /proc/[0-9]*/comm; do
+                comm=$(cat "$p" 2>/dev/null || true); [ -n "$comm" ] || continue
+                echo "$comm" | grep -qxE "$allow" && continue
+                pid=$(basename "$(dirname "$p")")
+                [ "$pid" = "1" ] && continue
+                case "$comm" in
+                    gnome-shell|plasmashell|xfce4-*|firefox*|thunar|pcmanfm|falkon|steam|code|discord|chrom*|mpv|gimp|ristretto|okular|zathura|xed|mousepad)
+                        kill -STOP "$pid" 2>/dev/null || true ;;
+                esac
+            done
+        fi
+        sleep 20
+    done
+}
+
+start_monitor() {
+    local level="$1" end="$2"
+    ( setsid run_monitor "$level" "$end" </dev/null &> /dev/null & echo $! > "$MARK.pid" ) 2>/dev/null || true
+}
+
+case "${1:-}" in
+    start)
+        lvl="${2:-deep}"; mins="${3:-$(cfg default_minutes)}"
+        grep -qxE "light|deep|ultra" <<<"$lvl" || { echo "level must be light|deep|ultra" >&2; exit 1; }
+        is_active && { echo "Focus already active: $(cut -d'|' -f1 "$STATE")"; exit 0; }
+        start=$(date +%s); end=$((start + mins * 60))
+        mkdir -p /var/log/werlist99 /run/werlist99
+        printf '%s|%s|%s\n' "$lvl" "$start" "$end" > "$STATE"
+        for a in $(level_actions "$lvl"); do
+            case "$a" in
+                hide-notifications)
+                    command -v makoctl >/dev/null 2>&1 && makoctl mode -a focus 2>/dev/null || true
+                    command -v dunstctl >/dev/null 2>&1 && dunstctl set-paused true 2>/dev/null || true ;;
+                mute-sounds)
+                    command -v pactl >/dev/null 2>&1 && pactl set-sink-mute @DEFAULT_SINK@ 1 2>/dev/null || true
+                    command -v wireplumber >/dev/null 2>&1 || true ;;
+                grayscale-on)
+                    # X11 (picom) invert rule; Wayland needs compositor gamma support
+                    if pgrep -x picom >/dev/null 2>&1; then
+                        pkill -x picom && ( setsid picom --invert-color-include \
+                              'class_g = ".*"' </dev/null &> /dev/null & ) 2>/dev/null || true
+                    else
+                        echo "note: grayscale requires picom (X11) or compositor gamma support on Wayland"
+                    fi ;;
+            esac
+        done
+        echo "$(date -Is) start $lvl $mins" >> "$LOG"
+        start_monitor "$lvl" "$end"
+        echo "Focus Mode: $lvl for ${mins} min (until $(date -d @$end +%H:%M))"
+        notify "Focus Mode: $lvl" "Session started. ${mins} minutes."
+        ;;
+    stop)
+        if is_active; then
+            dur=$(( $(date +%s) - $(cut -d'|' -f2 "$STATE") ))
+            lvl=$(cut -d'|' -f1 "$STATE")
+            rm -f "$STATE" "$MARK"
+            # resume notifications + audio, resume blocked procs
+            command -v makoctl >/dev/null 2>&1 && makoctl mode -r focus 2>/dev/null || true
+            command -v dunstctl >/dev/null 2>&1 && dunstctl set-paused false 2>/dev/null || true
+            command -v pactl >/dev/null 2>&1 && pactl set-sink-mute @DEFAULT_SINK@ 0 2>/dev/null || true
+            if pgrep -x picom >/dev/null 2>&1; then pkill -x picom && ( setsid picom </dev/null &> /dev/null & ) 2>/dev/null || true; fi
+            for p in /proc/[0-9]*; do
+                case "$(awk '/^State/{print $2}' "$p/status" 2>/dev/null)" in
+                    T) kill -CONT "$(basename "$p")" 2>/dev/null || true ;;
+                esac
+            done
+            echo "$(date -Is) stop $lvl $((dur / 60))min" >> "$LOG"
+            echo "Focus Mode stopped (${dur}s)"
+        else
+            echo "Focus Mode not active"
+        fi
+        ;;
+    status)
+        if is_active; then
+            lvl=$(cut -d'|' -f1 "$STATE"); start=$(cut -d'|' -f2 "$STATE"); end=$(cut -d'|' -f3 "$STATE")
+            left=$((end - $(date +%s))); [ "$left" -lt 0 ] && left=0
+            echo "Focus Mode: $lvl (${left}s left, ends $(date -d @$end +%H:%M))"
+        else echo "Focus Mode: off"; fi
+        ;;
+    report)
+        echo "Focus stats"
+        d=$(date +%F)
+        mins=$(awk -v d="$d" '{split($1,a,"T"); if (a[1]==d && $2=="stop") { gsub(/[^0-9]/,"",$4); total+=$4 } }
+                             END { print total+0 }' "$LOG" 2>/dev/null || echo 0)
+        echo "  Today: ${mins} focused minutes"
+        echo "  Sessions this week: $(grep -c ' start ' "$LOG" 2>/dev/null || echo 0)"
+        echo "  Log: $LOG"
+        ;;
+    *) echo "usage: werlist99-focus start <light|deep|ultra> [min] | stop | status | report" >&2; exit 1 ;;
+esac

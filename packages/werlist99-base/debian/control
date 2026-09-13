@@ -1,0 +1,25 @@
+Source: werlist99-base
+Section: metapackages
+Priority: optional
+Maintainer: zougar99 <zougar99@gmail.com>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.6.2
+
+Package: werlist99-base
+Architecture: all
+Depends:
+    systemd,
+    dbus-broker,
+    systemd-zram-generator,
+    earlyoom,
+    btrfs-progs,
+    snapper,
+    grub-btrfs,
+    nftables,
+    apparmor,
+    pipewire,
+    pipewire-pulse,
+    wireplumber
+Description: Werlist99 OS base system
+ Base packages shared by both Desktop and Core editions.
+ Installs memory management, snapshots, firewall and audio stack.

@@ -1,0 +1,172 @@
+#!/bin/bash
+#
+# Werlist99 OS - Build script
+# https://github.com/zougar99/werlist99-os
+#
+# Usage:
+#   ./build.sh              # build Desktop edition
+#   ./build.sh core         # build Core edition
+#   ./build.sh technician   # build Technician (repair) edition
+#   ./build.sh clean        # clean build artifacts
+#
+set -e
+
+# ---------------- config ----------------
+BASE_DIR="$(cd "$(dirname "$0")" && pwd)"
+DIST="bookworm"
+ARCH="amd64"
+VERSION="1.0"
+CODENAME="Atlas"
+BUILD_DATE=$(date +%Y%m%d)
+EDITION="${1:-desktop}"
+OUT_DIR="${BASE_DIR}/../iso"
+
+# ---------------- colors ----------------
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+CYAN='\033[0;36m'
+NC='\033[0m'
+
+banner() {
+    echo -e "${BLUE}"
+    cat << "EOF"
+╦ ╦┌─┐┬─┐┬  ┬┌─┐┌┬┐39  ┌─┐┌─┐
+║║║├┤ ├┬┘│  │└─┐ │ ██  │ │└─┐
+╚╩╝└─┘┴└─┴─┘┴└─┘ ┴     └─┘└─┘
+       ${VERSION} ${CODENAME}
+EOF
+    echo -e "${NC}"
+}
+
+# edition -> canonical package list (stored in editions/, copied into live-build)
+EDITION_LIST="werlist99-desktop.list.chroot"
+EDITION_PROFILE="desktop"
+case "$EDITION" in
+    core)       EDITION_LIST="werlist99-core.list.chroot";       EDITION_PROFILE="core" ;;
+    technician) EDITION_LIST="werlist99-technician.list.chroot"; EDITION_PROFILE="technician" ;;
+esac
+
+ISO_NAME="werlist99-${EDITION}-${VERSION}-${BUILD_DATE}-amd64.iso"
+
+# ---------------- clean ----------------
+if [ "$EDITION" = "clean" ]; then
+    echo "==> Cleaning build artifacts"
+    sudo lb clean --purge || true
+    rm -rf "${OUT_DIR}"
+    mkdir -p "${OUT_DIR}"
+    exit 0
+fi
+
+banner
+
+# ---------------- root check ----------------
+if [ "$EUID" -ne 0 ]; then
+    echo -e "${RED}==> ERROR: run as root (sudo ./build.sh ${EDITION})${NC}" >&2
+    exit 1
+fi
+
+# ---------------- required host packages ----------------
+echo -e "${YELLOW}==> Checking host dependencies${NC}"
+DEPS=(live-build debootstrap squashfs-tools xorriso isolinux \
+      syslinux-efi grub-pc-bin grub-efi-amd64-bin mtools dosfstools)
+MISSING=()
+for p in "${DEPS[@]}"; do
+    if ! dpkg -s "$p" >/dev/null 2>&1; then
+        MISSING+=("$p")
+    fi
+done
+if [ "${#MISSING[@]}" -gt 0 ]; then
+    echo "==> Installing missing build dependencies: ${MISSING[*]}"
+    apt-get update
+    apt-get install -y "${MISSING[@]}"
+fi
+
+# ---------------- configure ----------------
+cd "$BASE_DIR"
+
+echo "==> Configuring live-build (edition: ${EDITION})"
+
+BUILD_APPEND="boot=live components quiet splash loglevel=0 systemd.show_status=0"
+
+# live-build picks up all .list.chroot in config/package-lists/; ensure only selected edition ships
+rm -f config/package-lists/werlist99-*.list.chroot
+cp "editions/${EDITION_LIST}" config/package-lists/
+
+lb config \
+    --distribution "$DIST" \
+    --architectures "$ARCH" \
+    --debian-installer live \
+    --archive-areas "main contrib non-free non-free-firmware" \
+    --apt-recommends false \
+    --apt-indices false \
+    --firmware-chroot true \
+    --security true \
+    --updates true \
+    --bootappend-live "$BUILD_APPEND" \
+    --binary-images iso-hybrid \
+    --iso-application "Werlist99 OS ${VERSION} ${EDITION^}" \
+    --iso-preparer "github.com/zougar99" \
+    --iso-publisher "Werlist99 Project" \
+    --iso-volume "WERLIST99_${EDITION^^}" \
+    --linux-flavours "$ARCH" \
+    --memtest none \
+    --compression xz \
+    --bootloader "syslinux,grub-efi" \
+    2>&1 | tee /tmp/werlist99-lb-config.log
+
+# stage repo scripts into the chroot so the hook can install them
+STAGE="${BASE_DIR}/config/includes.chroot/usr/src/werlist99-scripts"
+mkdir -p "$STAGE"
+for s in "${BASE_DIR}/../../scripts/"*; do
+    [ -f "$s" ] && cp "$s" "$STAGE/"
+done
+echo "==> Staged scripts: $(ls "$STAGE" | wc -l)"
+
+# ---------------- build ----------------
+echo -e "${GREEN}==> Building (this takes a while)...${NC}"
+START_TIME=$(date +%s)
+
+sudo lb build 2>&1 | tee build.log
+
+END_TIME=$(date +%s)
+BUILD_TIME=$((END_TIME - START_TIME))
+
+ISO="live-image-${ARCH}.hybrid.iso"
+FINAL="${OUT_DIR}/${ISO_NAME}"
+
+mkdir -p "${OUT_DIR}"
+if [ -f "$ISO" ]; then
+    mv -f "$ISO" "$FINAL"
+else
+    echo -e "${RED}!! Build completed but ${ISO} not found; check build.log${NC}" >&2
+    exit 1
+fi
+
+# ---------------- checksums ----------------
+cd "${OUT_DIR}"
+sha256sum "${ISO_NAME}" > "${ISO_NAME}.sha256"
+md5sum "${ISO_NAME}" > "${ISO_NAME}.md5"
+
+ISO_SIZE=$(du -h "${ISO_NAME}" | cut -f1)
+
+echo ""
+echo "=============================================="
+echo "  Build finished successfully"
+echo "  File:  ${FINAL}"
+echo "  Size:  ${ISO_SIZE}"
+echo "  Time:  $((BUILD_TIME / 60))m $((BUILD_TIME % 60))s"
+echo "  HASH:  ${ISO_NAME}.sha256 ${ISO_NAME}.md5"
+echo "=============================================="
+echo ""
+
+# ---------------- optional QEMU test ----------------
+if [ -t 0 ] && command -v qemu-system-x86_64 >/dev/null 2>&1; then
+    echo -e "${YELLOW}==> Test ISO in QEMU now? (y/n)${NC}"
+    read -r answer
+    if [ "$answer" = "y" ] || [ "$answer" = "Y" ]; then
+        cd "${BASE_DIR}"
+        "${BASE_DIR}/../../tests/qemu-test.sh" "${OUT_DIR}/${ISO_NAME}"
+    fi
+fi

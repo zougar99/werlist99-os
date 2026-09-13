@@ -1,0 +1,4 @@
+#!/bin/bash
+# werlist99-calendar - calendar popup (clock click)
+set -euo pipefail
+zenity --calendar --title="Calendar" --window-icon=calendar 2>/dev/null || true

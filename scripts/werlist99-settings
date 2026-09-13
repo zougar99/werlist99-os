@@ -1,0 +1,112 @@
+#!/bin/bash
+#
+# werlist99-settings - read/write Werlist99 settings key-value store
+# Usage: werlist99-settings get <key>
+#        werlist99-settings set <key> <value>
+#        werlist99-settings list
+#        werlist99-settings reset <key>
+#        werlist99-settings export <file>
+#        werlist99-settings import <file>
+#        (--user before the command targets ~/.config/werlist99/settings.conf)
+#
+# Store: /usr/share/werlist99/settings.defaults (defaults, read-only)
+#        /etc/werlist99/settings.conf          (system, sudo)
+#        ~/.config/werlist99/settings.conf     (user override, wins)
+# Format: key=value (one per line, '#' comments)
+#
+set -euo pipefail
+
+SYSTEM_DEFAULT="/usr/share/werlist99/settings.defaults"
+SYSTEM_CONF="/etc/werlist99/settings.conf"
+USER_CONF="${XDG_CONFIG_HOME:-$HOME/.config}/werlist99/settings.conf"
+
+usage() {
+    grep '^#' "$0" | sed 's/^# \{0,1\}//' | sed -n '/^Usage:/,/^$/p'
+    exit 0
+}
+
+[ "${1:-}" != "help" ] || usage
+
+write_opt="$SYSTEM_CONF"
+[ "${1:-}" != "--user" ] || { write_opt="$USER_CONF"; shift; }
+
+case "${1:-}" in
+    get)
+        key="${2:-}"
+        [ -n "$key" ] || { echo "get: missing key" >&2; exit 1; }
+        # defaults first, then system, then user (user wins)
+        val="$(
+            awk -F= -v k="$key" -v def="$SYSTEM_DEFAULT" -v sys="$SYSTEM_CONF" -v usr="$USER_CONF" '
+                function scan(f,   line) {
+                    while ((getline line < f) > 0) {
+                        if (line ~ /^[[:space:]]*#/ || line !~ /=/) continue
+                        split(line, a, "=")
+                        if (a[1] == k) { v=line; sub(/^[^=]*=/, "", v); got=1 }
+                    }
+                    close(f)
+                }
+                END { scan(def); scan(sys); scan(usr); if (got) print v }
+            '
+        )"
+        [ -n "$val" ] || { echo "get: unknown key: $key" >&2; exit 1; }
+        echo "$val"
+        ;;
+
+    list)
+        awk -F= -v def="$SYSTEM_DEFAULT" -v sys="$SYSTEM_CONF" -v usr="$USER_CONF" '
+            function scan(f,   line, key, val) {
+                while ((getline line < f) > 0) {
+                    if (line ~ /^[[:space:]]*#/ || line !~ /=/) continue
+                    key=line; sub(/=.*/, "", key)
+                    val=line; sub(/^[^=]*=/, "", val)
+                    if (!(key in order)) order[++n]=key
+                    seen[key]=val
+                }
+                close(f)
+            }
+            BEGIN {
+                scan(def); scan(sys); scan(usr)
+                for (i=1; i<=n; i++) { k=order[i]; print k "=" seen[k] }
+            }
+        '
+        ;;
+
+    set)
+        key="${2:-}"; val="${3:-}"
+        [ -n "$key" ] && [ -n "$val" ] || { echo "set: usage set <key> <value>" >&2; exit 1; }
+        file="$write_opt"
+        mkdir -p "$(dirname "$file")"
+        if [ -f "$file" ] && grep -qE "^${key}=" "$file"; then
+            sed -i -E "s|^${key}=.*|${key}=${val}|" "$file"
+        else
+            echo "${key}=${val}" >> "$file"
+        fi
+        echo "settings: ${key}=${val} (${file})"
+        ;;
+
+    reset)
+        key="${2:-}"
+        [ -n "$key" ] || { echo "reset: missing key" >&2; exit 1; }
+        file="$write_opt"
+        [ -f "$file" ] || exit 0
+        sed -i -E "/^${key}=/d" "$file"
+        echo "settings: reset ${key}"
+        ;;
+
+    export)
+        out="${2:-}"
+        [ -n "$out" ] || { echo "export: missing file" >&2; exit 1; }
+        cp "${write_opt}" "$out"
+        echo "settings: exported -> $out"
+        ;;
+
+    import)
+        inp="${2:-}"
+        [ -f "$inp" ] || { echo "import: file not found: $inp" >&2; exit 1; }
+        mkdir -p "$(dirname "$write_opt")"
+        cp "$inp" "$write_opt"
+        echo "settings: imported <- $inp"
+        ;;
+
+    *) usage ;;
+esac

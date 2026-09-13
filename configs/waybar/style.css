@@ -1,0 +1,77 @@
+/* Werlist99 OS - Waybar style (V2)
+   Windows 11 feel: dark translucent bar, rounded corners, accent start button. */
+* {
+    font-family: 'Inter', 'Noto Sans Arabic', sans-serif;
+    font-size: 13px;
+    border: none;
+    border-radius: 0;
+}
+
+window#waybar {
+    background-color: rgba(30, 30, 30, 0.95);
+    color: #ffffff;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+#custom-start {
+    font-size: 20px;
+    padding: 0 12px;
+    color: #0078D4;
+}
+
+#custom-start:hover {
+    background: rgba(0, 120, 212, 0.3);
+    border-radius: 10px;
+}
+
+#custom-appmenu {
+    padding: 0 8px;
+    color: #B0B0B0;
+}
+
+#taskbar {
+    padding: 0 6px;
+}
+
+#taskbar button {
+    padding: 0 8px;
+    border-radius: 10px;
+    margin: 2px 1px;
+}
+
+#taskbar button.active {
+    background: rgba(0, 120, 212, 0.35);
+}
+
+#clock {
+    padding: 0 16px;
+    font-weight: 500;
+}
+
+#custom-gaming {
+    padding: 0 10px;
+    color: #4CAF50;
+}
+
+#network, #pulseaudio, #battery, #tray {
+    padding: 0 12px;
+}
+
+#battery.charging { color: #4CAF50; }
+#battery.warning  { color: #FF9800; }
+#battery.critical { color: #F44336; }
+
+#custom-control-center {
+    font-size: 18px;
+}
+
+tooltip {
+    background-color: rgba(30, 30, 30, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 10px;
+}
+
+tooltip label {
+    color: #ffffff;
+    padding: 6px 10px;
+}

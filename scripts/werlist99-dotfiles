@@ -1,0 +1,41 @@
+#!/bin/bash
+#
+# werlist99-dotfiles - opt-in dotfiles sync (personal, V2 §11.3)
+# Backs up stow-style configs to ~/dotfiles with a manifest. Restore on demand.
+#
+# Usage:
+#   werlist99-dotfiles push [dir]    # copy current configs out
+#   werlist99-dotfiles pull [dir]    # restore configs at next login
+#
+set -euo pipefail
+
+CMD="${1:-pull}"
+DOTDIR="${2:-$HOME/dotfiles}"
+
+FILES=(.zshrc .bashrc .config/labwc .config/waybar .config/foot
+       .config/mako .config/rofi .config/Thunar)
+
+push() {
+    mkdir -p "$DOTDIR"
+    for f in "${FILES[@]}"; do
+        [ -e "$HOME/$f" ] || continue
+        mkdir -p "$DOTDIR/$(dirname "$f")"
+        cp -a "$HOME/$f" "$DOTDIR/$f"
+    done
+    echo "== Saved $DOTDIR"
+}
+
+pull() {
+    for f in "${FILES[@]}"; do
+        [ -e "$DOTDIR/$f" ] || continue
+        mkdir -p "$HOME/$(dirname "$f")"
+        cp -a "$DOTDIR/$f" "$HOME/$f"
+    done
+    echo "== Restored from $DOTDIR"
+}
+
+case "$CMD" in
+    push) push ;;
+    pull) pull ;;
+    *) echo "usage: werlist99-dotfiles push|pull [dir]" >&2; exit 1 ;;
+esac

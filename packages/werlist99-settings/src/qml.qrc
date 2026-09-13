@@ -1,0 +1,20 @@
+<!DOCTYPE RCC>
+<RCC version="1.0">
+  <qresource prefix="/qml">
+    <file>qml/main.qml</file>
+    <file>qml/pages/NetworkPage.qml</file>
+    <file>qml/pages/SoundPage.qml</file>
+    <file>qml/pages/PersonalizationPage.qml</file>
+    <file>qml/pages/SystemPage.qml</file>
+    <file>qml/pages/PrivacyPage.qml</file>
+    <file>qml/pages/GamingPage.qml</file>
+    <file>qml/pages/FeaturesPage.qml</file>
+    <file>qml/pages/FormatPage.qml</file>
+    <file>qml/pages/AppsPage.qml</file>
+    <file>qml/pages/AccountsPage.qml</file>
+    <file>qml/pages/LanguagePage.qml</file>
+    <file>qml/pages/AccessibilityPage.qml</file>
+    <file>qml/pages/UpdatePage.qml</file>
+    <file>qml/pages/AboutPage.qml</file>
+  </qresource>
+</RCC>

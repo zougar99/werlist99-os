@@ -1,0 +1,96 @@
+#!/bin/bash
+#
+# werlist99-vault - automatic backups (IDEA 8) - full implementation
+# Usage: werlist99-vault init [repo] [passphrase]
+#        werlist99-vault run
+#        werlist99-vault list
+#        werlist99-vault restore <archive> [target-dir]
+#        werlist99-vault status
+#        werlist99-vault cron <daily|hourly|manual>
+# Backend: borg (metadata/encryption). Repo may be local path or ssh:.
+# systemd: werlist99-vault.timer (enabled by hook; runs at 02:30).
+#
+set -euo pipefail
+
+conf="/etc/werlist99/vault.conf"
+KEYF="/etc/werlist99/vault.key"       # passphrase, mode 600
+HOST="$HOME"                            # what we snapshot by default
+EXTRA=("/etc/werlist99" "/var/log/werlist99")
+
+cfg() { grep -E "^${1}:" "$conf" | head -1 | awk '{print $2}'; }
+set_cfg() { sudo sed -i "s|^${1}: .*|${1}: ${2}|" "$conf"; }
+
+repo() { grep -E '^repo:' "$conf" 2>/dev/null | awk '{print $2}'; }
+
+kh() { sed -n 's/.*hourly: \([0-9]*\).*/\1/p' "$conf" | head -1; }
+kd() { sed -n 's/.*daily: \([0-9]*\).*/\1/p' "$conf" | head -1; }
+kw() { sed -n 's/.*weekly: \([0-9]*\).*/\1/p' "$conf" | head -1; }
+km() { sed -n 's/.*monthly: \([0-9]*\).*/\1/p' "$conf" | head -1; }
+
+B=/usr/bin/borg
+ensure_borg() { command -v borg >/dev/null 2>&1 || { echo "!! borg not installed (package borgbackup)" >&2; exit 1; }; }
+
+b() { # b <args...> run borg with env
+    if [ -f "$KEYF" ]; then
+        BORG_PASSPHRASE="$(cat "$KEYF")"
+    fi
+    BORG_PASSPHRASE="${BORG_PASSPHRASE:-}" $B "$@"
+}
+
+case "${1:-}" in
+    init)
+        ensure_borg
+        r="${2:-$(cfg repo)}"
+        r="${r:-/mnt/backup/werlist99}"
+        [ -n "${3:-}" ] && printf '%s\n' "$3" | sudo tee "$KEYF" >/dev/null && sudo chmod 600 "$KEYF"
+        set_cfg repo "$r"
+        b init --encryption=repokey-blake2 "$r" 2>/dev/null \
+            && echo "Vault initialized: $r" \
+            || echo "Vault repo exists or init failed (run manually: borg init ...)"
+        ;;
+    run)
+        ensure_borg
+        r="$(repo)"
+        [ -n "$r" ] || { echo "!! vault not initialized (werlist99-vault init)" >&2; exit 1; }
+        mkdir -p /var/log/werlist99
+        echo "$(date -Is) start" >> /var/log/werlist99/vault.log
+        b create --stats -C zstd "$r::werlist99-{now:%Y-%m-%d_%H-%M}" "$HOST" "${EXTRA[@]}" \
+            >> /var/log/werlist99/vault.log 2>&1 \
+            && b prune -v --stats "$r" --prefix 'werlist99-' \
+                --keep-hourly "${kh:-24}" --keep-daily "${kd:-14}" \
+                --keep-weekly "${kw:-8}" --keep-monthly "${km:-24}" \
+            >> /var/log/werlist99/vault.log 2>&1
+        echo "$(date -Is) ok" >> /var/log/werlist99/vault.log
+        echo "Vault run complete ($r)"
+        ;;
+    list)
+        ensure_borg; r="$(repo)" ; [ -n "$r" ] || { echo "not initialized" >&2; exit 0; }
+        b list "$r"
+        ;;
+    restore)
+        ensure_borg; r="$(repo)"; arch="${2:-}"; dest="${3:-$HOME/restore-vault}"
+        [ -n "$arch" ] || { echo "usage: restore <archive>" >&2; exit 1; }
+        mkdir -p "$dest"
+        cd "$dest"
+        b extract "$r::$arch"
+        echo "Restored $arch to $dest"
+        ;;
+    status)
+        r="$(repo)"
+        if [ -z "$r" ]; then echo "Vault not initialized"; exit 0; fi
+        echo "Repo: $r"
+        echo "Last backup: $(tail -1 /var/log/werlist99/vault.log 2>/dev/null)"
+        b list "$r" 2>/dev/null | tail -3 || echo "  (unreachable)"
+        ;;
+    cron)
+        case "${2:-}" in
+            hourly) sudo systemctl unmask werlist99-vault.timer; sudo systemctl enable --now werlist99-vault.timer
+                    sudo systemctl set-property werlist99-vault.timer OnCalendar='*-*-* *:30:00'; echo "vault cron: hourly" ;;
+            daily)  sudo systemctl unmask werlist99-vault.timer; sudo systemctl enable --now werlist99-vault.timer
+                    echo "vault cron: daily (02:30)" ;;
+            manual) sudo systemctl disable werlist99-vault.timer 2>/dev/null || true; echo "vault cron: manual" ;;
+            *) echo "usage: cron <hourly|daily|manual>" >&2 ;;
+        esac
+        ;;
+    *) echo "usage: werlist99-vault init|run|list|restore <arch> [dest]|status|cron <daily|hourly|manual>" >&2; exit 1 ;;
+esac

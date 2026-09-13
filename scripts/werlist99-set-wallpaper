@@ -1,0 +1,21 @@
+#!/bin/bash
+#
+# werlist99-set-wallpaper - apply an image as desktop wallpaper (Wayland/X11)
+# Usage: werlist99-set-wallpaper <image>
+#
+set -euo pipefail
+
+IMAGE="${1:?usage: werlist99-set-wallpaper <image>}"
+[ -f "$IMAGE" ] || { echo "not found: $IMAGE" >&2; exit 1; }
+
+SESSION=$(printenv XDG_SESSION_TYPE || echo unknown)
+case "$SESSION" in
+    wayland*)
+        pkill -x swaybg 2>/dev/null || true
+        swaybg -i "$IMAGE" -m fill &
+        ;;
+    *)
+        feh --bg-fill "$IMAGE" 2>/dev/null || true
+        ;;
+esac
+echo "== Wallpaper set: $IMAGE"

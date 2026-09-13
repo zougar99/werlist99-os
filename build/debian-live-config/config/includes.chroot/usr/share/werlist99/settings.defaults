@@ -1,0 +1,30 @@
+# Werlist99 OS - default settings (read-only baseline)
+# Overrides: /etc/werlist99/settings.conf (system), ~/.config/werlist99/settings.conf (user)
+# CLI:       werlist99 settings get|set|list|reset|export|import
+
+display.scale=1.0
+display.wallpaper=/usr/share/wallpapers/werlist99/default.png
+desktop.layout=hybrid
+desktop.topbar=true
+desktop.corner_radius=8
+theme.accent=#3b82f6
+theme.dark=auto
+nightmode.enabled=true
+nightmode.start=20:00
+nightmode.end=07:00
+gaming.governor=performance
+gaming.kill_background=true
+gaming.autodetect=true
+bg.mode=auto
+childmode.enabled=false
+childmode.time_limit=120
+focus.default_minutes=25
+screentime.daily_limit=360
+screentime.bedtime=22:00
+vault.enabled=false
+vault.repo=/mnt/backup/werlist99
+clipboard.keep=100
+clipboard.auto_clear_passwords=true
+bandwidth.enabled=false
+privacy.paranoid=false
+update.auto=weekly

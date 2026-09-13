@@ -1,0 +1,41 @@
+#!/bin/bash
+#
+# werlist99-gaming-monitor - auto-detect games, toggle Gaming Mode
+# Runs as systemd service; polling every 5 seconds is event-efficient.
+#
+
+set -euo pipefail
+
+GAME_PROCS=(
+    steam steamwebhelper csgo dota2
+    minecraft wine proton lutris
+    gamemode gamescope
+)
+
+INTERVAL=5
+
+activate()   { /usr/local/bin/werlist99-mode gaming on   >/dev/null 2>&1; }
+deactivate() { /usr/local/bin/werlist99-mode gaming off  >/dev/null 2>&1; }
+
+deactivate   # start in OFF state
+
+while true; do
+    GAMING=false
+    for proc in "${GAME_PROCS[@]}"; do
+        if pgrep -x "$proc" >/dev/null 2>&1; then
+            GAMING=true
+            break
+        fi
+    done
+
+    STATE_FILE="/var/run/werlist99-gaming.state"
+    [ -f "$STATE_FILE" ] && CURRENT=ON || CURRENT=OFF
+
+    if [ "$GAMING" = true ] && [ "$CURRENT" = "OFF" ]; then
+        activate
+    elif [ "$GAMING" = false ] && [ "$CURRENT" = "ON" ]; then
+        deactivate
+    fi
+
+    sleep "$INTERVAL"
+done

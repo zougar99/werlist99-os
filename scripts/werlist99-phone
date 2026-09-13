@@ -1,0 +1,64 @@
+#!/bin/bash
+#
+# werlist99-phone - Phone Integration (IDEA 3) - kdeconnect
+# Usage: werlist99-phone list|pair <device>|ring|send <file>|sms <num> <msg>
+#        werlist99-phone clipboard get|set|sync
+#        werlist99-phone find
+# Requires: kdeconnect-cli + kdeconnect on the phone, same LAN.
+#
+set -euo pipefail
+
+kdc() { command -v kdeconnect-cli >/dev/null 2>&1 || { echo "!! kdeconnect-cli not installed (package kdeconnect)" >&2; exit 1; }; h=0; }
+
+first_device() { # <cmd...> run kdeconnect-cli on the first reachable device
+    kdc
+    id=$(kdeconnect-cli -l --id-only 2>/dev/null | head -1)
+    [ -n "$id" ] || { echo "no paired devices reachable (start kdeconnect)" >&2; exit 1; }
+    echo "$id"
+}
+
+case "${1:-}" in
+    list)
+        kdc
+        kdeconnect-cli -l 2>/dev/null || echo "no devices"
+        ;;
+    pair)
+        name="${2:-}"
+        [ -n "$name" ] || { echo "pair: give device name" >&2; exit 1; }
+        id=$(kdeconnect-cli -l --id-only 2>/dev/null | grep -i "$name" | head -1) || id=$name
+        kdeconnect-cli --pair --device-id "$id" 2>&1 || true
+        echo "accept the pairing request on the phone"
+        ;;
+    send)
+        file="${2:-}"
+        [ -f "$file" ] || { echo "send: file not found" >&2; exit 1; }
+        id=$(first_device)
+        kdeconnect-cli --device-id "$id" --share "$file" 2>&1 || true
+        echo "sent: $file"
+        ;;
+    ring)
+        id=$(first_device)
+        kdeconnect-cli --device-id "$id" --ring 2>&1 || true
+        echo "ringing device"
+        ;;
+    sms)
+        num="${2:-}"; msg="${3:-}"
+        [ -n "$num" ] && [ -n "$msg" ] || { echo "sms: <number> <message>" >&2; exit 1; }
+        id=$(first_device)
+        kdeconnect-cli --device-id "$id" --send-sms "$msg" --destination "$num" 2>&1 || true
+        ;;
+    clipboard)
+        sub="${2:-get}"
+        id=$(first_device)
+        case "$sub" in
+            set) kdeconnect-cli --device-id "$id" --send-clipboard 2>&1 || true ;;
+            sync) kdeconnect-cli --device-id "$id" --receive-clipboard 2>&1 || true ;;
+            *) echo "usage: clipboard get|set|sync" >&2 ;;
+        esac
+        ;;
+    find)
+        id=$(first_device)
+        kdeconnect-cli --device-id "$id" --find 2>&1 || true
+        ;;
+    *) echo "usage: werlist99-phone list|pair <dev>|send <file>|ring|sms <num> <msg>|clipboard <set|sync>|find" >&2; exit 1 ;;
+esac

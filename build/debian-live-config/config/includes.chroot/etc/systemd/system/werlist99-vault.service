@@ -1,0 +1,12 @@
+[Unit]
+Description=Werlist99 Vault - automatic backup
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/werlist99/vault.conf
+ExecStart=/usr/local/bin/werlist99-vault run
+
+[Install]
+WantedBy=multi-user.target

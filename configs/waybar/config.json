@@ -1,0 +1,84 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 32,
+  "spacing": 8,
+
+  "modules-left": ["custom/start", "custom/appmenu", "wlr/taskbar"],
+  "modules-center": ["clock"],
+  "modules-right": ["custom/gaming", "tray", "network", "pulseaudio", "battery", "custom/control-center"],
+
+  "custom/start": {
+    "format": " ",
+    "tooltip": false,
+    "on-click": "rofi -show drun"
+  },
+
+  "custom/appmenu": {
+    "exec": "werlist99-appmenu",
+    "return-type": "json",
+    "format": "{}",
+    "on-click": "werlist99-appmenu-click"
+  },
+
+  "wlr/taskbar": {
+    "format": "{icon}",
+    "icon-size": 18,
+    "icon-theme": "Papirus",
+    "tooltip-format": "{title}",
+    "on-click": "activate",
+    "on-click-middle": "close",
+    "spacing": 4,
+    "active-first": false
+  },
+
+  "clock": {
+    "interval": 60,
+    "format": "{:%H:%M}",
+    "format-alt": "{:%Y-%m-%d %H:%M}",
+    "tooltip-format": "<big>{:%Y %B}</big>\n<tt><small>{calendar}</small></tt>"
+  },
+
+  "network": {
+    "format-wifi": " {essid}",
+    "format-ethernet": " ",
+    "format-disconnected": " Disconnected",
+    "tooltip-format": "{ifname}: {ipaddr}/{cidr}",
+    "on-click": "nm-connection-editor"
+  },
+
+  "pulseaudio": {
+    "format": "{icon} {volume}%",
+    "format-muted": " Muted",
+    "format-icons": {
+      "default": ["", "", ""]
+    },
+    "on-click": "pavucontrol"
+  },
+
+  "battery": {
+    "states": {
+      "warning": 30,
+      "critical": 15
+    },
+    "format": "{icon} {capacity}%",
+    "format-charging": " {capacity}%",
+    "format-icons": ["", "", "", "", ""]
+  },
+
+  "custom/gaming": {
+    "exec": "werlist99-gaming-status",
+    "return-type": "json",
+    "interval": 5,
+    "format": "{icon}",
+    "tooltip": true,
+    "tooltip-format": "Gaming Mode: {state}",
+    "on-click": "werlist99-mode gaming toggle"
+  },
+
+  "custom/control-center": {
+    "format": " ",
+    "tooltip": false,
+    "on-click": "werlist99-control-center"
+  }
+}

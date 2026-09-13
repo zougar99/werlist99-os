@@ -1,0 +1,8 @@
+[Unit]
+Description=Werlist99 child mode quota check
+After=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/werlist99-child check
+RemainAfterExit=yes

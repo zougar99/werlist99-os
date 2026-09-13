@@ -1,0 +1,59 @@
+#!/bin/bash
+#
+# werlist99-touch - Touch & Stylus Support (IDEA 14)
+# Usage: werlist99-touch status|tablet <on|off>|keyboard <auto|on|off>
+#        werlist99-touch notes|handwriting
+# Backend: libinput (detection), XDG session vars, on-screen keyboard
+# (squeekboard/maliit) + xournalpp notes.
+#
+set -euo pipefail
+
+envf="${XDG_CONFIG_HOME:-$HOME/.config}/werlist99/touch.env"
+
+detect_tablet() {
+    (command -v libinput-list-devices >/dev/null 2>&1 && libinput-list-devices 2>/dev/null \
+        || cat /proc/bus/input/devices 2>/dev/null) \
+        | grep -qiE 'touchscreen|tablet|pen|stylus|wacom' && echo yes || echo no
+}
+
+keyboard_bin() {
+    for kb in squeekboard maliit-keyboard onboard; do
+        command -v "$kb" >/dev/null 2>&1 && { echo "$kb"; return 0; }
+    done
+    return 1
+}
+
+case "${1:-}" in
+    status)
+        echo "Touch devices: $(detect_tablet)"
+        kb="$(keyboard_bin || echo none)"
+        echo "On-screen keyboard: $kb"
+        [ -f "$envf" ] && cat "$envf" | sed 's/^/  env /'
+        ;;
+    tablet)
+        case "${2:-}" in
+            on)  mkdir -p "$(dirname "$envf")"
+                 printf 'WERLIST99_TABLET=1\nGTK_USE_PORTAL=1\n' > "$envf"
+                 kb=$(keyboard_bin) && { "$kb" & disown; } 2>/dev/null || true
+                 echo "Tablet mode: ON (bigger panel stubbed)" ;;
+            off) rm -f "$envf"
+                 pkill -x squeekboard 2>/dev/null || true
+                 echo "Tablet mode: OFF" ;;
+            *) echo "usage: tablet <on|off>" >&2 ;;
+        esac
+        ;;
+    keyboard)
+        case "${2:-}" in
+            on)  kb=$(keyboard_bin) && { "$kb" & disown; } 2>/dev/null || echo "no OSK installed"
+                 echo "On-screen keyboard: on" ;;
+            off) pkill -x squeekboard 2>/dev/null || true; echo "On-screen keyboard: off" ;;
+            auto) echo "keyboard: auto (tablet mode)" ;;
+            *) echo "usage: keyboard <auto|on|off>" >&2 ;;
+        esac
+        ;;
+    notes)
+        command -v xournalpp >/dev/null 2>&1 && { setsid xournalpp </dev/null &> /dev/null & } || \
+            echo "!! xournalpp not installed (handwriting notes)"
+        ;;
+    *) echo "usage: werlist99-touch status|tablet <on|off>|keyboard <auto|on|off>|notes" >&2; exit 1 ;;
+esac

@@ -1,0 +1,94 @@
+#!/bin/bash
+#
+# werlist99-autonight - Auto Night Mode (IDEA 6) - full implementation
+# Usage: werlist99-autonight apply|status|on|off
+#        werlist99-autonight set <start> <end>   (HH:MM)
+#        werlist99-autonight wallpapers <day.png> <night.png>
+# systemd: werlist99-autonight.timer runs `apply` at 19:55 and 07:05.
+#
+# Applies (at night):
+#   - GTK/Qt dark color scheme (gtk-3.0 + gtk-4.0 settings)
+#   - dark wallpaper variant (via werlist99-set-wallpaper)
+#   - color temperature (redshift on bookworm, gammastep if present)
+#   - prefers-color-scheme env for Electron/Web
+#
+set -euo pipefail
+
+conf="/etc/werlist99/night-mode.conf"
+GTK3="${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0/settings.ini"
+GTK4="${XDG_CONFIG_HOME:-$HOME/.config}/gtk-4.0/settings.ini"
+
+cfg() { grep -E "^${1}:" "$conf" | head -1 | awk '{print $2}' | tr -d '"'; }
+enabled() { [ "$(cfg enabled)" = "true" ]; }
+
+now_is_night() {
+    enabled || return 1
+    start=$(cfg custom_start); start=${start:-20:00}
+    end=$(cfg custom_end);     end=${end:-07:00}
+    t=$(date +%H:%M)
+    if [[ "$start" > "$end" ]]; then [[ "$t" > "$start" || "$t" < "$end" ]]; else
+      [[ "$t" > "$start" && "$t" < "$end" ]]; fi
+}
+
+gtk_dark() { # gtk_dark <0|1>
+    mkdir -p "$GTK3" "$GTK4"
+    printf '[Settings]\ngtk-application-prefer-dark-theme=%s\n' "$1" > "$GTK3"
+    printf '[Settings]\ngtk-application-prefer-dark-theme=%s\n' "$1" > "$GTK4"
+    command -v gsettings >/dev/null 2>&1 && \
+        gsettings set org.gnome.desktop.interface color-scheme \
+            "$([ "$1" = 1 ] && echo prefer-dark || echo default)" 2>/dev/null || true
+}
+
+tempd() { # tempd <kelvin>  start|stop
+    if command -v gammastep >/dev/null 2>&1; then
+        [ "$1" = 0 ] && pkill -x gammastep 2>/dev/null \
+            || { pgrep -x gammastep >/dev/null || ( setsid gammastep -O "$1" </dev/null &> /dev/null & ); }
+    elif command -v redshift >/dev/null 2>&1; then
+        [ "$1" = 0 ] && pkill -x redshift 2>/dev/null \
+            || { pgrep -x redshift >/dev/null || ( setsid redshift -O "$1" </dev/null &> /dev/null & ); }
+    fi
+}
+
+wall() { # wall <day|night>
+    d=$(cfg "wallpaper_$1")
+    [ -n "$d" ] && /usr/local/bin/werlist99-set-wallpaper "$d" 2>/dev/null || true
+}
+
+apply_night() {
+    n=$(cfg color_temp_night); n=${n:-3500}
+    gtk_dark 1; tempd "$n"; wall night
+    mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}"
+    printf 'prefers-color-scheme=dark\n' > "${XDG_CONFIG_HOME:-$HOME/.config}/electron-prefs.env"
+    echo "night: on"
+}
+
+apply_day() {
+    gtk_dark 0; tempd 0; wall day
+    rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/electron-prefs.env"
+    echo "night: off"
+}
+
+case "${1:-}" in
+    apply)
+        if now_is_night; then apply_night; else apply_day; fi
+        ;;
+    on)  sudo sed -i 's/^enabled: false/enabled: true/' "$conf"; echo "Auto Night: ON" ;;
+    off) sudo sed -i 's/^enabled: true/enabled: false/' "$conf"; echo "Auto Night: OFF" ;;
+    set)
+        [ -n "${2:-}" ] && [ -n "${3:-}" ] || { echo "usage: set <start> <end>" >&2; exit 1; }
+        sudo sed -i "s/^custom_start: .*/custom_start: \"$2\"/; s/^custom_end: .*/custom_end: \"$3\"/" "$conf"
+        echo "Schedule: $2 -> $3"
+        ;;
+    wallpapers)
+        [ -n "${2:-}" ] && [ -n "${3:-}" ] || { echo "usage: wallpapers <day.png> <night.png>" >&2; exit 1; }
+        sudo sed -i "s|^wallpaper_day: .*|wallpaper_day: \"$2\"|; s|^wallpaper_night: .*|wallpaper_night: \"$3\"|" "$conf" 2>/dev/null
+        printf 'wallpaper_day: "%s"\nwallpaper_night: "%s"\n' "$2" "$3" | sudo tee -a "$conf" >/dev/null 2>&1 || true
+        echo "wallpapers set"
+        ;;
+    status)
+        if enabled; then
+            echo "Auto Night: ON ($(now_is_night && echo night || echo day), schedule $(cfg custom_start)-$(cfg custom_end))"
+        else echo "Auto Night: OFF"; fi
+        ;;
+    *) echo "usage: werlist99-autonight on|off|status|apply|set <start> <end>|wallpapers <day> <night>" >&2; exit 1 ;;
+esac

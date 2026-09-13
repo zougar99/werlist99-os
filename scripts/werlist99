@@ -1,0 +1,188 @@
+#!/bin/bash
+#
+# werlist99 - main CLI for Werlist99 OS (V2/V3)
+# https://github.com/zougar99/werlist99-os
+#
+# Usage:
+#   werlist99 <command> [options]
+#
+# Commands:
+#   layout  list|set <name>|current   switch layout preset
+#   mode    gaming on|off|auto|status  Gaming Mode
+#   bg      list|suspend|resume|kill|suspend-all|resume-all|auto on|off
+#   passwd  login|format|sudo|type      password manager
+#   settings get|set|list|reset|export|import
+#   features list|status|read
+#   focus start|stop|status                    Focus Mode
+#   child on|off|status                        Child Mode
+#   night on|off|status                        Auto Night Mode
+#   screentime log|status|report|limit
+#   clipboard list|search|clear|snippet
+#   bandwidth list|on|off|clear
+#   vault init|run|status
+#   privacy dashboard|mic|cam|network|blocks   Privacy Dashboard
+#   ask "<question>"                           AI Assistant (local)
+#   boot list|default|once|repair              Multi-boot manager
+#   sandbox status|run|on|off                  App sandboxing
+#   touch status|tablet|keyboard               Touch & stylus support
+#   wallpaper-video set|pause|reset            Video wallpaper
+#   update                              full system update (+pre-update snapshot)
+#   snapshot create|list|restore|delete
+#   clean                               autoremove + journal vacuum + cache trim
+#   backup                              btrfs send|receive to $BACKUP_DIR
+#   doctor                              system health check
+#   info                                system information
+#   about                               about Werlist99 OS
+#   status                              show system status
+#   version                             show version
+#
+
+set -euo pipefail
+
+VERSION="1.0 Atlas"
+CMD="${1:-}"
+shift || true
+
+case "$CMD" in
+    layout)   exec /usr/local/bin/werlist99-layout "$@" ;;
+    mode)     exec /usr/local/bin/werlist99-mode "$@" ;;
+    bg)       exec /usr/local/bin/werlist99-bg "$@" ;;
+    passwd)   exec /usr/local/bin/werlist99-password "$@" ;;
+    format)   exec /usr/local/bin/werlist99-format "$@" ;;
+    settings) exec /usr/local/bin/werlist99-settings "$@" ;;
+    features) exec /usr/local/bin/werlist99-features "$@" ;;
+    focus)    exec /usr/local/bin/werlist99-focus "$@" ;;
+    child)    exec /usr/local/bin/werlist99-child "$@" ;;
+    night)    exec /usr/local/bin/werlist99-autonight "$@" ;;
+    screentime) exec /usr/local/bin/werlist99-screen-time "$@" ;;
+    clipboard)  exec /usr/local/bin/werlist99-clipboard "$@" ;;
+    bandwidth)  exec /usr/local/bin/werlist99-bandwidth "$@" ;;
+    vault)      exec /usr/local/bin/werlist99-vault "$@" ;;
+    privacy)    exec /usr/local/bin/werlist99-privacy "$@" ;;
+    ask|assistant) exec /usr/local/bin/werlist99-ask "$@" ;;
+    boot)       exec /usr/local/bin/werlist99-boot "$@" ;;
+    sandbox)    exec /usr/local/bin/werlist99-sandbox "$@" ;;
+    touch)      exec /usr/local/bin/werlist99-touch "$@" ;;
+    wallpaper-video|videowp) exec /usr/local/bin/werlist99-wallpaper-video "$@" ;;
+    bus)        exec /usr/local/bin/werlist99-bus "$@" ;;
+
+    update)
+        /usr/local/bin/werlist99-snapshot "u-$(date +%Y%m%d)" || true
+        sudo apt-get update && sudo apt-get upgrade -y
+        if command -v flatpak >/dev/null 2>&1; then flatpak update -y || true; fi
+        echo "== Update complete"
+        ;;
+
+    snapshot)
+        sub="${1:-create}"
+        case "$sub" in
+            create)  exec /usr/local/bin/werlist99-snapshot "${2:-manual-$(date +%Y%m%d-%H%M)}" ;;
+            list)    sudo snapper -c root list ;;
+            restore) sudo snapper -c root rollback "${2:?usage: snapshot restore <num>}" ;;
+            delete)  sudo snapper -c root delete "${2:?usage: snapshot delete <num>}" ;;
+            *)       echo "usage: werlist99 snapshot [create|list|restore <num>|delete <num>]" >&2; exit 1 ;;
+        esac
+        ;;
+
+    clean)
+        sudo apt-get autoremove --purge -y || true
+        sudo apt-get clean || true
+        sudo journalctl --vacuum-time=7d || true
+        find "$HOME/.cache" -type f -atime +30 -delete 2>/dev/null || true
+        echo "== Clean complete"
+        ;;
+
+    backup)
+        DEST="${1:-${BACKUP_DIR:-/mnt/backup/werlist99}}"
+        sudo btrfs send -p "$(sudo snapper -c root list --columns number --csv 2>/dev/null | tail -n +3 | sort -n | head -1 | xargs -I{} echo /.snapshots/{}/snapshot)" 2>/dev/null \
+            || echo "btrfs send not available; use plain rsync:"
+        rsync -aAX --info=progress1 /home/ "$DEST/" 2>/dev/null || true
+        echo "== Backup to $DEST (see notes)"
+        ;;
+
+    doctor)
+        echo "== Werlist99 OS doctor =="
+        echo ""
+        # RAM
+        RAM_TOTAL=$(free -m | awk '/^Mem:/{print $2}')
+        RAM_USED=$(free -m | awk '/^Mem:/{print $3}')
+        RAM_PCT=$(( RAM_USED * 100 / (RAM_TOTAL > 0 ? RAM_TOTAL : 1) ))
+        if [ "$RAM_PCT" -lt 70 ]; then
+            echo "RAM:      OK  ${RAM_USED}MiB / ${RAM_TOTAL}MiB (${RAM_PCT}%)"
+        else
+            echo "RAM:      !!  ${RAM_USED}MiB / ${RAM_TOTAL}MiB (${RAM_PCT}%)"
+        fi
+        # CPU load
+        LOAD=$(awk '{print $1}' /proc/loadavg)
+        CORES=$(nproc)
+        echo "Load:     $LOAD (cores: $CORES)"
+        # Disk
+        DISK_PCT=$(df -h / | awk 'NR==2{gsub(/%/,"",$5); print $5}')
+        if [ "$DISK_PCT" -lt 80 ]; then
+            echo "Disk:     OK  ${DISK_PCT}% used on /"
+        else
+            echo "Disk:     !!  ${DISK_PCT}% used on /"
+        fi
+        # systemd failed units
+        FAILED=$(systemctl --failed --no-legend 2>/dev/null | wc -l)
+        if [ "$FAILED" -eq 0 ]; then
+            echo "systemd:  OK  no failed units"
+        else
+            echo "systemd:  !!  ${FAILED} failed unit(s):"
+            systemctl --failed --no-legend 2>/dev/null | sed 's/^/          /'
+        fi
+        # updates
+        UPDATES=$(apt list --upgradable 2>/dev/null | grep -c upgradable || true)
+        [ "$UPDATES" -gt 0 ] && echo "Updates:  !!  ${UPDATES} upgradable (werlist99 update)" \
+                              || echo "Updates:  OK  system up to date"
+        # services
+        for svc in zramswap earlyoom ble-ensure snapper-timeline apt-daily.timer; do
+            [ "$(systemctl is-active "$svc" 2>/dev/null)" = "active" ] \
+                && st="OK" || st="!!"
+            printf "%-9s %-30s %s\n" "$st" "$svc" "$(systemctl is-active "$svc" 2>/dev/null || echo inactive)"
+        done
+        echo ""
+        ;;
+
+    info)
+        echo "== Werlist99 OS system information =="
+        echo ""
+        echo "OS:      $(grep PRETTY_NAME /etc/os-release 2>/dev/null | cut -d'"' -f2 || echo Werlist99)"
+        echo "Kernel:  $(uname -r)"
+        echo "Uptime:  $(uptime -p)"
+        echo "Machine: $(hostnamectl 2>/dev/null | sed -n 's/.*Chassis: *//p' || uname -m)"
+        if command -v neofetch >/dev/null 2>&1; then echo ""; neofetch --stdout 2>/dev/null; fi
+        ;;
+
+    about)
+        cat << EOF
+Werlist99 OS $VERSION (codename: Atlas)
+A personal, privacy-first Linux distribution based on Debian 12.
+Editions: desktop / core / technician
+Project:  https://github.com/zougar99/werlist99-os
+License:  GPL-3.0
+EOF
+        ;;
+
+    status)
+        echo "== Werlist99 OS $VERSION =="
+        echo ""
+        echo "Uptime:      $(uptime -p)"
+        echo "RAM:         $(free -h | awk '/^Mem:/{print $3 " / " $2}')"
+        echo "Load:        $(cat /proc/loadavg | cut -d' ' -f1-3)"
+        echo "CPU gov:     $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null || echo n/a)"
+        echo "GPU:         $(lspci | grep -iE 'vga|3d' | head -1 | cut -d: -f3 | sed 's/^ //')"
+        echo "Disk:        $(df -h / | awk 'NR==2{print $3 " / " $2}')"
+        echo "Layout:      $(cat "$HOME/.config/werlist99/layout.current" 2>/dev/null || echo hybrid)"
+        echo "Gaming Mode: $(werlist99-mode gaming status 2>/dev/null)"
+        echo "Snapshots:   $(snapper -c root list --columns number 2>/dev/null | tail -n +3 | wc -l)"
+        ;;
+
+    version)
+        echo "Werlist99 OS $VERSION"
+        ;;
+
+    help|*)
+        grep '^#' "$0" | sed 's/^# \{0,1\}//' | sed -n '/^Usage:/,/^$/p'
+        ;;
+esac

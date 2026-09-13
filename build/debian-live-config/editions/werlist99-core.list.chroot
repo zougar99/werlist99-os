@@ -1,0 +1,137 @@
+# Werlist99 OS - CORE edition package list (V2/V3)
+# Debian 12 (Bookworm) - Openbox (X11 only) for old hardware (2 GB RAM)
+# https://github.com/zougar99/werlist99-os
+#
+# Design goals:
+#   - X11 only (no Wayland; no labwc/waybar)
+#   - Lightweight substitutes: pcmanfm, xfce4-terminal, falkon, feh, mupdf
+#   - NO music player (mpv CLI only)
+#   - Target idle RAM ~300 MB
+
+# ---------- Kernel & firmware ----------
+linux-image-amd64
+amd64-microcode
+firmware-linux
+firmware-misc-nonfree
+firmware-realtek
+
+# ---------- Core system ----------
+systemd
+systemd-sysv
+dbus-broker
+systemd-zram-generator
+zram-tools
+earlyoom
+ananicy-cpp
+btrfs-progs
+snapper
+grub-btrfs
+cryptsetup
+nftables
+apparmor
+sudo
+polkitd
+irqbalance
+
+# ---------- X11 desktop (Openbox) ----------
+openbox
+tint2
+picom
+rofi
+dunst
+xorg
+xserver-xorg-input-libinput
+xinit
+lxpolkit
+feh
+scrot
+xautolock
+i3lock
+xdotool
+wmctrl
+xfce4-power-manager
+xfce4-screensaver
+
+# ---------- Audio ----------
+pipewire
+pipewire-pulse
+wireplumber
+pamixer
+alsa-utils
+
+# ---------- Network ----------
+network-manager
+wpasupplicant
+iw
+rfkill
+ethtool
+iputils-ping
+dnsutils
+curl
+wget
+
+# ---------- Shell ----------
+zsh
+zsh-autosuggestions
+zsh-syntax-highlighting
+bash-completion
+command-not-found
+tmux
+
+# ---------- Display & tools ----------
+mesa-utils
+vainfo
+pciutils
+htop
+lxtask
+lsof
+strace
+tree
+ncdu
+rsync
+p7zip-full
+zip
+unzip
+jq
+
+# ---------- Default apps (lightweight only) ----------
+pcmanfm
+gvfs
+xfce4-terminal
+mousepad
+nano
+galculator
+feh
+mpv
+ffmpeg
+mupdf
+falkon
+xarchiver
+zenity
+
+# ---------- Power management ----------
+tlp
+tlp-rdw
+powertop
+acpid
+
+# ---------- Installer ----------
+calamares
+
+# ---------- Live system ----------
+live-boot
+live-config
+live-tools
+
+# ---------- Fonts ----------
+fonts-noto-core
+fonts-noto-arabic
+fonts-dejavu-core
+fonts-hack
+
+# ---------- Icons ----------
+papirus-icon-theme
+
+# ---------- Custom metapackages ----------
+werlist99-base
+werlist99-core

@@ -1,0 +1,37 @@
+Source: werlist99-desktop
+Section: metapackages
+Priority: optional
+Maintainer: zougar99 <zougar99@gmail.com>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.6.2
+
+Package: werlist99-desktop
+Architecture: all
+Depends:
+    werlist99-base,
+    labwc,
+    waybar,
+    rofi-wayland,
+    mako-notifier,
+    swaybg,
+    swaylock,
+    swaylock-effects,
+    grim,
+    slurp,
+    swappy,
+    pipewire,
+    wireplumber,
+    thunar,
+    foot,
+    mousepad,
+    galculator,
+    ristretto,
+    mpv,
+    pragha,
+    xarchiver,
+    flameshot,
+    firefox-esr,
+    calamares
+Description: Werlist99 OS Desktop edition
+ Full desktop environment for modern hardware (labwc Wayland session).
+ Target idle RAM: < 500 MB.

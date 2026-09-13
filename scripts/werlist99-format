@@ -1,0 +1,83 @@
+#!/bin/bash
+#
+# werlist99-format - Format Mode: wipe personal data, restore first snapshot
+# Booted via GRUB entry. Requires format password (default 1234, confirm <pass>a).
+#
+
+set -euo pipefail
+
+FORMAT_PASS_FILE="/etc/werlist99/format.pass"
+
+clear
+echo "╔════════════════════════════════════════╗"
+echo "║   FORMAT MODE - وضع حذف كل شيء        ║"
+echo "╚════════════════════════════════════════╝"
+echo ""
+echo "هذا سيحذف:"
+echo "   • كل الملفات في /home"
+echo "   • كل البرامج المثبتة"
+echo "   • كل الإعدادات"
+echo "   • كل البيانات الشخصية"
+echo ""
+echo "سيبقى:"
+echo "   • النظام الأساسي"
+echo "   • snapshot التثبيت الأول"
+echo ""
+
+FORMAT_PASS=$(cat "$FORMAT_PASS_FILE" 2>/dev/null || echo "1234")
+
+read -rsp "أدخل password الفورمات: " PASS1
+echo ""
+
+if [ "$PASS1" != "$FORMAT_PASS" ]; then
+    echo "❌ Password خاطئ"
+    sleep 3
+    exit 1
+fi
+
+read -rsp "تأكيد (أدخل ${FORMAT_PASS}a): " PASS2
+echo ""
+
+if [ "$PASS2" != "${FORMAT_PASS}a" ]; then
+    echo "❌ التأكيد خاطئ"
+    sleep 3
+    exit 1
+fi
+
+echo ""
+echo "🔄 جاري الفورمات..."
+sleep 2
+
+# --- restore first snapshot (root subvolume) ---
+if command -v snapper >/dev/null 2>&1; then
+    FIRST=$(snapper -c root list --columns number --csv 2>/dev/null \
+            | tail -n +3 | sort -n | head -1)
+    if [ -n "$FIRST" ]; then
+        snapper -c root rollback "$FIRST" >/dev/null 2>&1 || \
+            echo "!! snapshot rollback failed; continuing with data wipe"
+    fi
+else
+    echo "!! snapper not available; skipping snapshot restore"
+fi
+
+# --- wipe user data ---
+if mountpoint -q /home; then
+    find /home -mindepth 1 -delete 2>/dev/null || true
+fi
+
+# --- recreate default user ---
+if id werlist99 >/dev/null 2>&1; then
+    userdel -r werlist99 2>/dev/null || true
+fi
+useradd -m -G sudo,video,audio,input -s /bin/bash werlist99 2>/dev/null || true
+echo "werlist99:werlist99" | chpasswd 2>/dev/null || true
+
+# --- clean package caches ---
+apt-get autoremove --purge -y >/dev/null 2>&1 || true
+apt-get clean >/dev/null 2>&1 || true
+
+echo ""
+echo "✅ تم الفورمات بنجاح"
+echo "🔄 إعادة التشغيل بعد 5 ثوان..."
+sleep 5
+reboot 2>/dev/null || shutdown -r now

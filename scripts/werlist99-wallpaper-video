@@ -1,0 +1,56 @@
+#!/bin/bash
+#
+# werlist99-wallpaper-video - Video Wallpaper (IDEA 11)
+# Usage: werlist99-wallpaper-video set <video.mp4> [screen]
+#        werlist99-wallpaper-video pause|resume|reset|status
+# Requires: mpvpaper (layer-shell) on Wayland; falls back to a guide on X11.
+# Auto-pause on battery uses `mpvpaper --pause-on-unfocus`-ish handled here
+# via a battery-state hook (call `pause|resume` from a power timer).
+#
+set -euo pipefail
+
+STATE="/run/werlist99-wallpaper-video.active"    # stores the video path
+DEFAULT_PNG="/usr/share/wallpapers/werlist99/default.png"
+
+case "${1:-}" in
+    set)
+        file="${2:-}"
+        [ -f "$file" ] || { echo "!! video not found: $file" >&2; exit 1; }
+        if command -v mpvpaper >/dev/null 2>&1 && [ -n "${WAYLAND_DISPLAY:-}" ]; then
+            pkill -x mpvpaper 2>/dev/null || true
+            setsid mpvpaper -o "--no-audio --loop --panscan=1.0" "${3:-*}" "$file" </dev/null &> /dev/null &
+            echo "$file" > "$STATE"
+            echo "Video wallpaper: $file"
+        else
+            echo "!! mpvpaper (wayland layer-shell player) not available; install it, or on X11 use:
+    mpv --fullscreen --no-audio --loop --geometry=100%x100%+0+0 --ontop --no-osc $file"
+            echo "$file" > "$STATE"
+        fi
+        ;;
+    pause)
+        if command -v mpvpaper >/dev/null 2>&1; then
+            pkill -HUP mpvpaper 2>/dev/null && echo "video wallpaper paused" || echo "not running"
+        else
+            pkill -STOP -x mpv 2>/dev/null && echo "video paused (mpv)" || echo "not running"
+        fi
+        ;;
+    resume)
+        if command -v mpvpaper >/dev/null 2>&1; then
+            pkill -CONT mpvpaper 2>/dev/null && echo "video wallpaper resumed" || echo "not running"
+        else
+            pkill -CONT -x mpv 2>/dev/null && echo "video resumed (mpv)" || echo "not running"
+        fi
+        ;;
+    reset)
+        pkill -x mpvpaper 2>/dev/null || true
+        pkill -STOP -x mpv 2>/dev/null || true
+        rm -f "$STATE"
+        command -v swaybg >/dev/null 2>&1 && \
+            ( setsid swaybg -i "$DEFAULT_PNG" </dev/null &> /dev/null & ) || true
+        echo "video wallpaper reset to default"
+        ;;
+    status)
+        [ -f "$STATE" ] && cat "$STATE" || echo "no video wallpaper active"
+        ;;
+    *) echo "usage: werlist99-wallpaper-video set <file>|pause|resume|reset|status" >&2; exit 1 ;;
+esac

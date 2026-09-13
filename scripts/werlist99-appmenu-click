@@ -1,0 +1,4 @@
+#!/bin/bash
+# werlist99-appmenu-click - open app menu (rofi, or overview on second click)
+set -euo pipefail
+exec rofi -show drun

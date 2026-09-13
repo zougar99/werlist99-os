@@ -1,0 +1,16 @@
+# Werlist99 OS - gaming mode monitor service
+# Detects running games and toggles Gaming Mode automatically.
+
+[Unit]
+Description=Werlist99 Gaming Mode auto-detector
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/werlist99-gaming-monitor
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,21 @@
+# Werlist99 OS - default notification config (mako)
+font=Noto Sans 10
+background-color=#1E1E1E
+text-color=#F5F5F5
+border-color=#0078D4
+border-size=2
+border-radius=12
+padding=12
+margin=12
+width=360
+default-timeout=5000
+anchor=top-right
+layer=overlay
+sort=-time
+
+[urgency=high]
+border-color=#E53935
+default-timeout=10000
+
+[urgency=low]
+border-color=#3A3A3A

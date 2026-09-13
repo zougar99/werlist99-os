@@ -1,0 +1,5 @@
+#!/bin/bash
+# werlist99-overview - window overview (W-Tab)
+# Minimal: rofi window switcher. Future: grid overview.
+set -euo pipefail
+exec rofi -show window

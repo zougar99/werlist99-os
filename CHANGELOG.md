@@ -1,0 +1,156 @@
+# Werlist99 OS Changelog
+
+## [Unreleased] - V3.1 (15 features fully implemented)
+
+### Added — Settings App D-Bus backend (spec §7.3)
+- `werlist99-bus` — Python/Gio D-Bus service owning `org.werlist99.Settings`
+  on the session bus: `Get`/`Set` (settings store), `GetFeatures` (registry),
+  `RunCli` (read-only whitelisted werlist99 commands), `Status`.
+  Client mode: `werlist99 bus get|set|features|call|run|status`.
+- user unit `etc/systemd/user/werlist99-bus.service` + labwc `autostart`
+  entry (`~/.config/labwc/autostart`) start it at session login.
+- hook now installs `werlist99-bus`; CI script inventory → 39 scripts.
+- Backs the QML app via D-Bus (spec §7.3); python3-gi already a dependency
+  (desktop dev packages).
+
+### Added — full feature implementations
+- **All 15 extra features implemented** (CLI backends complete):
+  - `werlist99-child` — quota timer, whitelist DNS, check/report/lock/unlock
+  - `werlist99-focus` — light/deep/ultra levels, pomodoro + break reminders,
+    app blocking, grayscale best-effort, report
+  - `werlist99-phone` — kdeconnect list/pair/ring/send/sms/clipboard/find
+  - `werlist99-clipboard` — copyq/clipman/cliphist backends, snippets,
+    auto-clear for secrets, search, Win+V
+  - `werlist99-search` — calc:/pass:/hash:/color:/:emoji:/cmd:/set:/file:
+    plugins + rofi mode
+  - `werlist99-autonight` — schedule + GTK/wallpaper/prefers-color-scheme
+    swap + redshift/gammastep temperature
+  - `werlist99-privacy` — dashboard (mic/cam/network/DNS/firewall), paranoid
+  - `werlist99-vault` — full borg wrapper: init/run/list/restore/status/cron
+  - `werlist99-ask` — local ollama assistant: install/ask/status/models
+  - `werlist99-screen-time` — usage log, daily + per-app limits, bedtime
+    enforcement, 20-20-20, weekly report
+  - `werlist99-wallpaper-video` — mpvpaper set/pause/resume/reset
+  - `werlist99-boot` — grub list/default/once/timeout/repair/efi-backup
+  - `werlist99-sandbox` — firejail profiles strict/moderate/minimal + run
+  - `werlist99-touch` — tablet/mode OSK + libinput detection + notes
+  - `werlist99-bandwidth` — tc HTB per-app classes applied at boot
+- `werlist99` router: routes `privacy`, `ask|assistant`, `boot`, `sandbox`,
+  `touch`, `wallpaper-video`; help header updated.
+- systemd units added: `werlist99-child-quota.timer`(+`.service`),
+  `werlist99-bandwidth.service`; hook enables child-quota timer and installs
+  all 38 scripts.
+- labwc `rc.xml` shortcut keys: W-v clipboard, W-g focus status, W-a AI,
+  W-s smart search, W-b privacy dashboard.
+- Settings App: new **Features** page (`FeaturesPage.qml`) listing all 15
+  features with status/toggle via the CLI; added to `qml.qrc` + `main.qml`
+  sidebar.
+- Desktop package list: kdeconnect, firejail, redshift, xclip,
+  libnotify-bin, borgbackup, libinput-tools, squeekboard, xournalpp,
+  plocate.
+- `features.conf`: all statuses → `implemented` (+`script:` field);
+  `docs/features-15.md` rewritten; CI script inventory expanded to 38.
+- Companion configs verified: `vault.conf` keep hourly/daily/weekly/monthly,
+  `bandwidth.conf` rules, `sandboxing.conf` profiles, `night-mode.conf`
+  wallpaper keys match their scripts.
+
+## [Unreleased] - V2/V3
+
+### Added — V3 (15 extra features scaffold + expanded CLI)
+- **Desktop package list** expanded: Thunar plugins, gvfs-backends, Samba/NFS,
+  printing stack (CUPS + sane), TLP, power management, full fonts/icons,
+  Tesseract OCR, dev tools (jq, python3), live-boot/live-config, 20+
+  utility CLI helpers (bat, fzf, fd, rg, ncdu, etc.), ublock-origin.
+- **Core package list** fully fleshed out (was abbreviated in V2); light
+  substitute apps: pcmanfm, xfce4-terminal, falkon, mupdf, feh.
+- `build.sh` upgraded: root check, color banner, versioned ISO name
+  (`werlist99-<ed>-<ver>-<date>-amd64.iso`), sha256+md5 checksums,
+  QEMU test prompt, extra live-build flags (--apt-recommends false,
+  --firmware-chroot true, --security/--updates, --apt-indices false,
+  --compression xz).
+- **New CLI commands**: `doctor`, `info`, `about`, `snapshot list|restore|delete`,
+  `settings get|set|list|reset|export|import`, `features list|status|read`,
+  `focus start|stop|status`, `child on|off|status`, `night on|off|status|apply`,
+  `screentime log|status|report|limit`, `clipboard list|search|clear|snippet`,
+  `bandwidth list|on|off|clear`, `vault init|run|status`.
+- New sub-scripts: `werlist99-settings`, `werlist99-features`,
+  `werlist99-focus`, `werlist99-child`, `werlist99-autonight`,
+  `werlist99-screen-time`, `werlist99-clipboard`, `werlist99-bandwidth`,
+  `werlist99-vault`.
+- **15 Feature scaffolding** (per spec §15):
+  - `/etc/werlist99/*.conf` configs for all 15 ideas
+  - `features.conf` registry (`werlist99 features list`)
+  - `usr/share/werlist99/settings.defaults` (runtime default settings store)
+  - systemd units: `werlist99-autonight.{service,timer}`,
+    `werlist99-screen-time.{service,timer}`, `werlist99-focus.service`,
+    `werlist99-vault.service` + `.timer` (disabled until init)
+  - `/var/log/werlist99/` directory created by build hook
+- `docs/features-15.md` — full catalog of all 15 features with
+  status, backend notes, CLI reference, systemd units, and per-feature
+  implementation status.
+
+### Changed — V3
+- `werlist99-layout`: `current` alias for `get`
+- `werlist99-bg`: `auto` alias for `mode`
+- `werlist99` router: routes new commands, updated help header
+- Hook `0010-werlist99-setup.hook.chroot`: installs all new scripts,
+  enables autonight + screen-time timers, creates `/var/log/werlist99`
+- CI: script inventory expanded (+8 scripts), new step "Feature registry
+  files exist" validates features.conf references + settings.defaults
+
+### Added — V2 specification
+- `docs/spec-v2-part1.md` (sections 0-4)
+- `docs/spec-v2-part2.md` (sections 5-15: File Manager, Unified Terminal,
+  Settings App, Default Apps, Design System, Reliability & Security,
+  Personal-use, De-branding, Performance Engineering, Deliverables,
+  15 Extra Features)
+- **Technician edition** (live USB repair toolkit):
+  - `package-lists/werlist99-technician.list.chroot`
+  - `packages/werlist99-technician/debian/control`
+- Base configs (V2): journald.conf.d, system.conf.d, zram
+  `min(ram*1.5, 8192)`, earlyoom args, sysctl `cake`+`bbr`, snapper root,
+  `fstab.example` (5 btrfs subvolumes), `nftables.conf`
+- Storage optimization: `dpkg.cfg.d/01_werlist99` (locales ar/en/fr only),
+  `apt.conf.d/99werlist99` (no recommends, auto-clean)
+- Local APT repo: `werlist99-repo-build`, `sources.list.d/werlist99.list`
+- Section 5 — Thunar custom actions (`etc/xdg/Thunar/uca.xml`)
+- Section 6 — Unified terminal: `configs/foot/foot.ini`,
+  `werlist99-terminal` (F12 quake), `werlist99-terminal.desktop`
+- Section 7 — Settings App QML scaffold: `main.qml` + 13 pages,
+  `qml.qrc`, `main.cpp`, build script
+- Sections 11-13 — `werlist99-snapshot`, `werlist99-bootguard`
+  (+ service), `werlist99-debrand`, `werlist99-welcome`,
+  `werlist99-dotfiles`, `werlist99-set-wallpaper`,
+  `werlist99-gaming-status`, `werlist99-appmenu[-click]`,
+  `werlist99-control-center`, `werlist99-overview`, `werlist99-calendar`
+- Main CLI: `update`, `snapshot`, `clean`, `backup` commands
+- `werlist99-bootguard.service`
+- Artwork: logo master SVG + `make-branding.sh` (PNG set, plymouth,
+  grub, calamares)
+- Firefox de-brand policies shipped at build time
+
+### Changed — V2
+- GRUB cmdline adds `mitigations=auto`
+- logind/session split: cups/bluetooth/avahi socket-activated;
+  systemd-oomd disabled (earlyoom)
+- Calamares full V2 exec sequence + branding strings + users/partition
+  module configs (Btrfs subvolumes, auto-login)
+- labwc rc.xml: W-d, W-Left/Right, W-Up, A-Tab, W-Tab, W-f, Print, F12
+- Waybar: `custom/start`, `custom/appmenu`, `wlr/taskbar`, `custom/gaming`,
+  `custom/control-center`; Inter font, refined CSS
+- Package lists (Desktop/Core) updated: zsh stack, meld, p7zip-full,
+  tesseract, wtype, Inter fonts
+- `build.sh` supports `technician`; stages `scripts/` into the chroot
+- CI: qrc↔QML consistency, 3 edition lists, script inventory checks
+
+## [1.0.0-scaffold] - Initial
+
+### Added
+- Project scaffold; live-build config; CLI suite (layout/mode/bg/password/
+  format/gaming-monitor); layouts.json; labwc/waybar/calamares configs;
+  metapackages base/desktop/core; QEMU + resource tests; docs; LICENSE.
+
+---
+
+## [1.0 Atlas] - Planned
+- First stable release (see `docs/spec-v2-part2.md` §14.3)

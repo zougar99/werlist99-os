@@ -1,0 +1,9 @@
+[Unit]
+Description=Werlist99 child mode quota enforcement
+
+[Timer]
+OnCalendar=*-*-* *:00/5
+Persistent=true
+
+[Install]
+WantedBy=timers.target

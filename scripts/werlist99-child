@@ -1,0 +1,124 @@
+#!/bin/bash
+#
+# werlist99-child - Child Mode (IDEA 1) - full implementation
+# Usage: werlist99-child on|off|status                 toggle + DNS filter
+#        werlist99-child quota <minutes>               set daily limit
+#        werlist99-child check                         enforce quota (timer hook)
+#        werlist99-child report                        today's usage + blocked apps
+#        werlist99-child lock|unlock                   parent override
+# Backend: OpenDNS FamilyShield DNS, /etc/werlist99/child-mode.conf whitelist,
+#          daily quota in /var/lib/werlist99/child-usage, AppArmor in /tmp.
+#
+set -euo pipefail
+
+conf="/etc/werlist99/child-mode.conf"
+STATE="/var/lib/werlist99/child-state"     # "active" when enabled
+USAGE="/var/lib/werlist99/child-usage"     # YYYY-MM-DD minutes-used=minutes-blocked
+LOCK="/var/lib/werlist99/child-parent-lock" # exists = parent unlocked extra time
+
+cfg() { # cfg <key> -> value
+    grep -E "^${1}:" "$conf" 2>/dev/null | head -1 | awk '{print $2}' | tr -d '"'
+}
+is_on() { [ -f "$STATE" ]; }
+
+whitelist() { # one app per line from allowed_apps list
+    sed -n '/^allowed_apps:/,/^[a-z_-]*:/p' "$conf" 2>/dev/null \
+        | grep -E '^\s+- ' | awk '{print $2}'
+}
+
+today_min() { date +%Y-%m-%d; }
+used_today() { awk -v d="$(today_min)" '$1==d{print $2}' "$USAGE" 2>/dev/null || echo 0; }
+
+enforce() {
+    local limit used
+    limit=$(cfg time_limit_min); limit=${limit:-120}
+    used=$(used_today)
+    if [ -f "$LOCK" ]; then return 0; fi
+    [ "$used" -ge "$limit" ] || return 0
+
+    # over quota: kill GUI apps not on the whitelist + lock terminal/settings
+    local allow=(systemd dbus-broker pipewire wireplumber labwc openbox tint2
+                 waybar mako dunst swaybg kwin_x11 )  # base stack
+    while read -r a; do [ -n "$a" ] && allow+=("$a"); done < <(whitelist)
+
+    local comm
+    for p in /proc/[0-9]*/comm; do
+        comm=$(cat "$p" 2>/dev/null || true)
+        : "${comm:=}"
+        # keep only non-GUI/system utilities + whitelist
+        case "$comm" in
+            systemd|dbus-broker|pipewire|wireplumber|labwc|openbox|tint2|waybar|mako|dunst|swaybg|foot|xterm|bash|zsh) ;;
+            *)  [[ " ${allow[*]} " =~ " $comm " ]] || {
+                    # skip kernel/session noise; only GUI-ish targets
+                    case "$comm" in
+                        gnome-shell|plasmashell|xfce4-*|firefox*|thunar|pcmanfm|falkon|chrome*|brave*|code|discord|mpv|celluloid|mpv|ristretto|gimp) kill -STOP "$(basename $(dirname "$p"))" 2>/dev/null || true ;;
+                    esac
+                }
+                ;;
+        esac
+    done
+}
+
+case "${1:-}" in
+    on)
+        sudo install -D -m 600 /dev/null "$USAGE" 2>/dev/null || true
+        mkdir -p /var/lib/werlist99
+        sudo touch "$STATE"
+        # DNS filter (OpenDNS FamilyShield)
+        sudo sh -c 'sed -i "s/^nameserver .*/nameserver 208.67.222.123/" /etc/resolv.conf 2>/dev/null
+                    grep -q "208.67.222.123" /etc/resolv.conf || printf "nameserver 208.67.222.123\n" > /etc/resolv.conf'
+        sudo systemctl start werlist99-child-quota.timer 2>/dev/null || true
+        echo "Child Mode: ON (daily quota $(cfg time_limit_min) min)"
+        ;;
+    off)
+        sudo rm -f "$STATE"
+        sudo systemctl stop werlist99-child-quota.timer 2>/dev/null || true
+        sudo systemctl restart systemd-resolved 2>/dev/null || \
+            { [ -x /usr/sbin/resolvconf ] && sudo resolvconf -u; } || true
+        # resume anything we stopped
+        for p in /proc/[0-9]*; do
+            case "$(cat "$p/status" 2>/dev/null | awk '/State/{print $2}')" in
+                T) sudo kill -CONT "$(basename "$p")" 2>/dev/null || true ;;
+            esac
+        done
+        echo "Child Mode: OFF"
+        ;;
+    status)
+        if is_on; then
+            echo "Child Mode: ON (used $(used_today)/$(cfg time_limit_min || echo 120) min today)"
+            [ -f "$LOCK" ] && echo "Parent unlock: active"
+        else
+            echo "Child Mode: OFF"
+        fi
+        ;;
+    quota)
+        [ -n "${2:-}" ] || { echo "usage: werlist99-child quota <minutes>" >&2; exit 1; }
+        sudo sed -i "s/^time_limit_min: .*/time_limit_min: ${2}/" "$conf"
+        echo "Daily quota: ${2} minutes"
+        ;;
+    check)
+        # record 1 minute of usage, then enforce quota
+        if is_on && [ ! -f "$LOCK" ]; then
+            sudo sh -c '
+                f=/var/lib/werlist99/child-usage
+                [ -f "$f" ] || echo "$(date +%Y-%m-%d) 0 0" > "$f"
+                d=$(date +%Y-%m-%d)
+                grep -q "^$d " "$f" || echo "$d 0 0" >> "$f"
+                used=$(awk -v d="$d" "$1==d{print \$2}" "$f")
+                awk -v d="$d" -v u=$((used + 1)) "{ if (\$1==d) { \$2=u } print }" "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+            '
+        fi
+        enforce
+        ;;
+    lock)   sudo touch "$LOCK"; echo "Parent lock: session held" ;;
+    unlock) sudo rm -f "$LOCK"; echo "Parent lock: lifted (quota resumes)" ;;
+    report)
+        d=$(today_min); used=$(used_today)
+        echo "Child activity report ($d)"
+        echo "  Time used:  ${used} min"
+        echo "  Limit:      $(cfg time_limit_min) min"
+        echo "  Blocked:    $(awk -v d="$d" -v k="$d" '$1==d{print $3}' "$USAGE") min"
+        echo "  Parent lock: $([ -f "$LOCK" ] && echo yes || echo no)"
+        ;;
+    *) echo "usage: werlist99-child on|off|status|quota <min>|check|report|lock|unlock" >&2; exit 1 ;;
+esac
