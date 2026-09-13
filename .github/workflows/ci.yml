@@ -16,8 +16,10 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y shellcheck
+          # werlist99-bus is a python script; shellcheck cannot parse its shebang
+          find scripts -maxdepth 1 -type f ! -name 'werlist99-bus' -print0 | \
+            xargs -0 shellcheck -x -S error -e SC1090,SC1091
           shellcheck -x -S error -e SC1090,SC1091 \
-            scripts/* \
             build/debian-live-config/config/hooks/live/*.chroot \
             tests/*.sh \
             build/debian-live-config/build.sh
