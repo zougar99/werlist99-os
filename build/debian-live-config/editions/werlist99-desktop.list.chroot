@@ -237,15 +237,15 @@ firejail
 apparmor
 
 # ---------- Feature backends (IDEA 1-15) ----------
-kdeconnect                    # phone integration (IDEA 3)
-redshift                      # auto night color temperature (IDEA 6)
-xclip                         # clipboard history backend (IDEA 4)
-libnotify-bin                 # notify-send for focus/screen-time alerts
-borgbackup                    # vault backups (IDEA 8)
-libinput-tools                # touch/stylus detection (IDEA 14)
-squeekboard                   # on-screen keyboard (IDEA 14)
-xournalpp                     # stylus/handwriting notes (IDEA 14)
-plocate                       # file: search index (IDEA 5)
+kdeconnect                   
+redshift                     
+xclip                        
+libnotify-bin                
+borgbackup                   
+libinput-tools               
+squeekboard                  
+xournalpp                    
+plocate                      
 
 # ---------- Printing & scanning (socket-activated) ----------
 cups
