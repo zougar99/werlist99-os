@@ -28,6 +28,10 @@ echo 'Acquire::Lock::Timeout "1200";' >> /etc/apt/apt.conf.d/99werlist99-lock-ti
 # configuration never blocks on an interactive Y/I/N/O/D/Z prompt
 echo 'DPkg::options:: "--force-confold";' >> /etc/apt/apt.conf.d/99werlist99-lock-timeout
 
+# skip dpkg's post-invoke 'apt-get clean' (avoids touching the cache lock that
+# a concurrent build transaction may be holding while our install already done)
+echo 'DPkg::Post-Invoke:: "true";' >> /etc/apt/apt.conf.d/99werlist99-lock-timeout
+
 apt-get update
 
 # the custom metapackages (werlist99-base/werlist99-desktop) are logical

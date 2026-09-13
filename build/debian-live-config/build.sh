@@ -69,9 +69,11 @@ fi
 
 # apt runs concurrently inside the build environment (live-build installs its
 # own binary deps, e.g. isolinux, via apt while we run apt too) -> let every
-# local apt wait on file locks instead of dying on a transient lock race
+# local apt wait on file locks instead of dying on a transient lock race, and
+# drop dpkg's post-invoke 'apt-get clean' (it only re-touches that same lock)
 echo 'DPkg::Lock::Timeout "1200";' > /etc/apt/apt.conf.d/99werlist99-host-lock
 echo 'Acquire::Lock::Timeout "1200";' >> /etc/apt/apt.conf.d/99werlist99-host-lock
+echo 'DPkg::Post-Invoke:: "true";' >> /etc/apt/apt.conf.d/99werlist99-host-lock
 
 # ---------------- required host packages ----------------
 echo -e "${YELLOW}==> Checking host dependencies${NC}"
