@@ -1,3 +1,0 @@
-# Werlist99 OS - local personal repository
-# /etc/apt/sources.list.d/werlist99.list
-deb [signed-by=/usr/share/keyrings/werlist99-archive-keyring.gpg] file:///var/werlist99/repo trixie main

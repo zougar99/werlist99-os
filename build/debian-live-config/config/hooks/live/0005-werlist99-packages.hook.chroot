@@ -12,14 +12,10 @@ export DEBCONF_NONINTERACTIVE_SEEN=true
 PKG_SRC=/usr/src/werlist99-packages
 LIST=$(ls "${PKG_SRC}"/werlist99-packages.list.chroot 2>/dev/null | head -1)
 
-# the shipped personal-repo source (file:///var/werlist99/repo) has no repo
-# materialized in the build chroot yet; keep it aside, drop transient archive
-# sources, and restore the personal-repo entry afterwards so the final image
-# keeps it (werlist99-repo-build populates it at first boot)
+# drop transient apt archive sources (the personal-repo entry is written at
+# first boot by werlist99-repo-build, so the image never carries a dead
+# file:// source during live-build's later apt steps)
 APT_D=/etc/apt/sources.list.d
-if [ -f "${APT_D}/werlist99.list" ]; then
-    mv "${APT_D}/werlist99.list" /tmp/werlist99.list.bak
-fi
 rm -f "${APT_D}"/*.list
 
 # tolerate a concurrent apt/dpkg in the chroot (live-build's installer stage):
@@ -48,10 +44,5 @@ if [ -n "${LIST}" ]; then
     dpkg --configure -a
 fi
 rm -rf "${PKG_SRC}"
-
-# restore the personal-repo apt source for the final image (see top)
-if [ -f /tmp/werlist99.list.bak ]; then
-    mv /tmp/werlist99.list.bak "${APT_D}/werlist99.list"
-fi
 
 echo "PACKAGES_HOOK_COMPLETED" >> /etc/werlist99/install.log

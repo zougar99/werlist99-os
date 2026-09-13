@@ -58,6 +58,16 @@ else
     echo "   Set GPG_KEY=<key-id> to sign and install the keyring."
 fi
 
+# register the repo in apt (written at first boot; keeps the live image free
+# of a dead file:// source while live-build's own apt steps still run)
+SOURCE_LIST=/etc/apt/sources.list.d/werlist99.list
+mkdir -p "$(dirname "$SOURCE_LIST")"
+if [ -n "$GPG_KEY" ]; then
+    echo "deb [signed-by=/usr/share/keyrings/werlist99-archive-keyring.gpg] file://${REPO_DIR} ${DIST} ${COMPONENT}" > "$SOURCE_LIST"
+else
+    echo "deb [trusted=yes] file://${REPO_DIR} ${DIST} ${COMPONENT}" > "$SOURCE_LIST"
+fi
+
 echo ""
 echo "==> Repository ready at $REPO_DIR"
 echo "    apt-get update      # refresh"
