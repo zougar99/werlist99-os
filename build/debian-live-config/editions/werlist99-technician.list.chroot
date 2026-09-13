@@ -57,7 +57,7 @@ wget
 openssh-client
 
 # ---------- System info & benchmarking ----------
-hardinfo
+inxi
 hwinfo
 lshw
 smartmontools

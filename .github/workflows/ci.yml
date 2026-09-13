@@ -4,6 +4,7 @@ on:
   push:
     branches: [ main ]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   lint-shell:
@@ -105,13 +106,20 @@ jobs:
 
   build-demo:
     runs-on: ubuntu-latest
-    if: false  # heavy; run manually or scheduled
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build]')
     steps:
       - uses: actions/checkout@v4
       - name: Run live-build in container
         run: |
           docker run --privileged -v "$PWD":/work -w /work/build/debian-live-config \
             debian:bookworm bash -c "
-              apt-get update && apt-get install -y live-build debootstrap squashfs-tools xorriso
-              ./build.sh
+              apt-get update && apt-get install -y sudo live-build debootstrap squashfs-tools xorriso
+              ./build.sh desktop
             "
+      - name: Upload ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: werlist99-desktop-iso
+          path: build/iso/*.iso
+          retention-days: 14
+          if-no-files-found: error

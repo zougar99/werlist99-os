@@ -2,8 +2,8 @@
 # Debian 12 (Bookworm) - labwc (Wayland) + Waybar
 # https://github.com/zougar99/werlist99-os
 #
-# NOTE: some packages are Bookworm-availability dependent (fonts-inter,
-# exa, yq). Drop them if the build fails; they are non-essential.
+# NOTE: packages not in Debian Bookworm were removed:
+# betterlockscreen, appimagelauncher, fonts-inter, yq. Avoid re-adding.
 
 # ---------- Kernel & firmware ----------
 linux-image-amd64
@@ -80,7 +80,7 @@ xorg
 xserver-xorg-input-libinput
 xinit
 lxpolkit
-betterlockscreen
+i3lock
 feh
 xautolock
 xdotool
@@ -263,7 +263,7 @@ gnupg
 software-properties-common
 flatpak
 flatpak-xdg-utils
-appimagelauncher
+# appimagelauncher not in Bookworm; AppImage support via fusermount (fuse)
 xdg-desktop-portal
 xdg-desktop-portal-gtk
 
@@ -274,7 +274,6 @@ python3-pip
 python3-gi
 gir1.2-gtk-3.0
 jq
-yq
 
 # ---------- Installer ----------
 calamares
@@ -287,7 +286,6 @@ live-config-systemd
 live-tools
 
 # ---------- Fonts ----------
-fonts-inter
 fonts-jetbrains-mono
 fonts-noto-core
 fonts-noto-ui-core
