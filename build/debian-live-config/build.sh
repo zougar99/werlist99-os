@@ -67,6 +67,12 @@ if [ "$EUID" -ne 0 ]; then
     exit 1
 fi
 
+# apt runs concurrently inside the build environment (live-build installs its
+# own binary deps, e.g. isolinux, via apt while we run apt too) -> let every
+# local apt wait on file locks instead of dying on a transient lock race
+echo 'DPkg::Lock::Timeout "1200";' > /etc/apt/apt.conf.d/99werlist99-host-lock
+echo 'Acquire::Lock::Timeout "1200";' >> /etc/apt/apt.conf.d/99werlist99-host-lock
+
 # ---------------- required host packages ----------------
 echo -e "${YELLOW}==> Checking host dependencies${NC}"
 DEPS=(live-build debootstrap squashfs-tools xorriso isolinux \
