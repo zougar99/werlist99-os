@@ -27,6 +27,11 @@ rm -f "${APT_D}"/*.list
 echo 'DPkg::Lock::Timeout "1200";' > /etc/apt/apt.conf.d/99werlist99-lock-timeout
 echo 'Acquire::Lock::Timeout "1200";' >> /etc/apt/apt.conf.d/99werlist99-lock-timeout
 
+# keep Werlist99-shipped conffiles (e.g. /etc/default/earlyoom, /etc/xdg/Thunar/uca.xml)
+# when dpkg finds the packaged default "modified" on fresh install, so package
+# configuration never blocks on an interactive Y/I/N/O/D/Z prompt
+echo 'DPkg::options:: "--force-confold";' >> /etc/apt/apt.conf.d/99werlist99-lock-timeout
+
 apt-get update
 
 # the custom metapackages (werlist99-base/werlist99-desktop) are logical
