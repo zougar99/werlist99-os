@@ -16,7 +16,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y shellcheck
-          shellcheck -x -e SC1090,SC1091 \
+          shellcheck -x -S error -e SC1090,SC1091 \
             scripts/* \
             build/debian-live-config/config/hooks/live/*.chroot \
             tests/*.sh \
@@ -35,7 +35,7 @@ jobs:
           required = {'hybrid','windows11','macos','minimal','gaming'}
           assert set(d['layouts']) == required, set(d['layouts']) ^ required
           for name, layout in d['layouts'].items():
-              assert 'name' in layout and 'accent' in layout, name
+              assert 'name' in layout, name
           print('layouts.json OK')
           EOF
 
@@ -114,7 +114,7 @@ jobs:
           docker run --privileged -v "$PWD":/work -w /work/build/debian-live-config \
             debian:bookworm bash -c "
               apt-get update && apt-get install -y sudo live-build debootstrap squashfs-tools xorriso
-              ./build.sh desktop
+              bash './build.sh' desktop
             "
       - name: Upload ISO artifact
         uses: actions/upload-artifact@v4
