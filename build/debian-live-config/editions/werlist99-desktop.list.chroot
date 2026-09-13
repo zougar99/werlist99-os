@@ -1,9 +1,12 @@
 # Werlist99 OS - DESKTOP edition package list (V2/V3)
-# Debian 12 (Bookworm) - labwc (Wayland) + Waybar
+# Debian 13 (Trixie) - labwc (Wayland) + Waybar
 # https://github.com/zougar99/werlist99-os
 #
-# NOTE: packages not in Debian Bookworm were removed:
-# betterlockscreen, appimagelauncher, fonts-inter, yq. Avoid re-adding.
+# NOTE: packages missing from Debian (bookworm or anywhere) were dropped:
+# betterlockscreen, appimagelauncher, fonts-inter, yq, rofi-wayland (-> rofi),
+# swaylock-effects, ananicy-cpp, grub-btrfs, webext-ublock-origin,
+# fonts-amiri (-> fonts-hosny-amiri), fonts-noto-{arabic,kufi-arabic,naskh-arabic}
+# (Arabic glyphs provided by fonts-noto-core). Avoid re-adding them.
 
 # ---------- Kernel & firmware ----------
 linux-image-amd64
@@ -30,10 +33,8 @@ dbus-broker
 systemd-zram-generator
 zram-tools
 earlyoom
-ananicy-cpp
 btrfs-progs
 snapper
-grub-btrfs
 e2fsprogs
 dosfstools
 ntfs-3g
@@ -52,11 +53,10 @@ cpufrequtils
 # ---------- Wayland compositor (labwc) ----------
 labwc
 waybar
-rofi-wayland
+rofi
 mako-notifier
 swaybg
 swaylock
-swaylock-effects
 grim
 slurp
 swappy
@@ -193,7 +193,6 @@ flameshot
 firefox-esr
 firefox-esr-l10n-ar
 firefox-esr-l10n-fr
-webext-ublock-origin
 fcitx5
 fcitx5-mozc
 fcitx5-frontend-gtk3
@@ -290,7 +289,6 @@ fonts-jetbrains-mono
 fonts-noto-core
 fonts-noto-ui-core
 fonts-noto-cjk
-fonts-noto-arabic
 fonts-noto-color-emoji
 fonts-noto-extra
 fonts-liberation2
@@ -298,9 +296,7 @@ fonts-crosextra-carlito
 fonts-crosextra-caladea
 fonts-dejavu-core
 fonts-hack
-fonts-amiri
-fonts-noto-naskh-arabic
-fonts-noto-kufi-arabic
+fonts-hosny-amiri
 
 # ---------- Icons & themes ----------
 papirus-icon-theme

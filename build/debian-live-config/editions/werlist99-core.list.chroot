@@ -1,5 +1,5 @@
 # Werlist99 OS - CORE edition package list (V2/V3)
-# Debian 12 (Bookworm) - Openbox (X11 only) for old hardware (2 GB RAM)
+# Debian 13 (Trixie) - Openbox (X11 only) for old hardware (2 GB RAM)
 # https://github.com/zougar99/werlist99-os
 #
 # Design goals:
@@ -22,10 +22,8 @@ dbus-broker
 systemd-zram-generator
 zram-tools
 earlyoom
-ananicy-cpp
 btrfs-progs
 snapper
-grub-btrfs
 cryptsetup
 nftables
 apparmor
@@ -125,7 +123,6 @@ live-tools
 
 # ---------- Fonts ----------
 fonts-noto-core
-fonts-noto-arabic
 fonts-dejavu-core
 fonts-hack
 

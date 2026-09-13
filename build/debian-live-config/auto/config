@@ -5,7 +5,7 @@ set -e
 # autoconfig for live-build (build.sh passes --edition via $1 analogy;
 # this drives `lb config`). Overridden by build.sh invocation.
 lb config noauto \
-    --distribution bookworm \
+    --distribution trixie \
     --architectures amd64 \
     --debian-installer live \
     --archive-areas "main contrib non-free non-free-firmware" \

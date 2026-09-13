@@ -13,7 +13,7 @@ set -e
 
 # ---------------- config ----------------
 BASE_DIR="$(cd "$(dirname "$0")" && pwd)"
-DIST="bookworm"
+DIST="trixie"
 ARCH="amd64"
 VERSION="1.0"
 CODENAME="Atlas"

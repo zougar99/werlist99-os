@@ -114,7 +114,7 @@ jobs:
       - name: Run live-build in container
         run: |
           docker run --privileged -v "$PWD":/work -w /work/build/debian-live-config \
-            debian:bookworm bash -c "
+            debian:trixie bash -c "
               apt-get update && apt-get install -y sudo live-build debootstrap squashfs-tools xorriso
               bash './build.sh' desktop
             "

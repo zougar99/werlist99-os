@@ -19,7 +19,7 @@ Depends:
     efibootmgr,
     os-prober,
     smartmontools,
-    hardinfo,
+    inxi,
     htop,
     mc,
     openbox,

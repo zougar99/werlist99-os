@@ -1,6 +1,6 @@
 # Werlist99 OS - TECHNICIAN edition package list (V2)
 # Repair/maintenance live USB ? boot ? tools, no install required.
-# Debian 12 (Bookworm)
+# Debian 13 (Trixie)
 
 # ---------- Kernel & firmware (broad hardware support) ----------
 linux-image-amd64
@@ -78,7 +78,6 @@ calamares
 
 # ---------- Fonts ----------
 fonts-noto-core
-fonts-noto-arabic
 
 # ---------- Custom metapackage ----------
 werlist99-base

@@ -10,7 +10,7 @@ set -euo pipefail
 
 REPO_DIR="${REPO_DIR:-/var/werlist99/repo}"
 COMPONENT="main"
-DIST="bookworm"
+DIST="trixie"
 ARCH="amd64"
 POOL_DIR="$REPO_DIR/pool"
 DIST_DIR="$REPO_DIR/dists/$DIST"

@@ -38,7 +38,6 @@ mkdir -p /var/log/werlist99
 # --- 2. enable services ---
 systemctl enable dbus-broker.service
 systemctl enable earlyoom.service
-systemctl enable ananicy-cpp.service
 systemctl enable nftables.service
 systemctl enable werlist99-gaming-monitor.service
 systemctl enable hide-console.service
