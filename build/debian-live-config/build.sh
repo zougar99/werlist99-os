@@ -102,7 +102,7 @@ lb config \
     --debian-installer live \
     --archive-areas "main contrib non-free non-free-firmware" \
     --apt-recommends false \
-    --apt-indices false \
+    --apt-indices true \
     --firmware-chroot true \
     --security true \
     --updates true \
