@@ -91,6 +91,7 @@ echo "==> Configuring live-build (edition: ${EDITION})"
 BUILD_APPEND="boot=live components quiet splash loglevel=0 systemd.show_status=0"
 
 # live-build picks up all .list.chroot in config/package-lists/; ensure only selected edition ships
+mkdir -p config/package-lists
 rm -f config/package-lists/werlist99-*.list.chroot
 cp "editions/${EDITION_LIST}" config/package-lists/
 
