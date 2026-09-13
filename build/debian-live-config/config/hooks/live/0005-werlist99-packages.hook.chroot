@@ -21,6 +21,12 @@ if [ -f "${APT_D}/werlist99.list" ]; then
     mv "${APT_D}/werlist99.list" /tmp/werlist99.list.bak
 fi
 rm -f "${APT_D}"/*.list
+
+# tolerate a concurrent apt/dpkg in the chroot (live-build's installer stage):
+# make every apt call wait on file locks instead of erroring out
+echo 'DPkg::Lock::Timeout "1200";' > /etc/apt/apt.conf.d/99werlist99-lock-timeout
+echo 'Acquire::Lock::Timeout "1200";' >> /etc/apt/apt.conf.d/99werlist99-lock-timeout
+
 apt-get update
 
 # the custom metapackages (werlist99-base/werlist99-desktop) are logical
@@ -30,8 +36,11 @@ if [ -n "${LIST}" ]; then
     PACKS=$(grep -E -o '^[a-zA-Z0-9.+-]+' "${LIST}" \
         | grep -Ev '^$|^#|^werlist99-' | sort -u | tr '\n' ' ')
     if [ -n "${PACKS}" ]; then
-        apt-get -y install ${PACKS}
+        apt-get -y install ${PACKS} \
+            || apt-get -y -f install ${PACKS}
     fi
+    # finish any packages a concurrent transaction left half-configured
+    dpkg --configure -a
 fi
 rm -rf "${PKG_SRC}"
 
