@@ -70,7 +70,8 @@ fi
 # ---------------- required host packages ----------------
 echo -e "${YELLOW}==> Checking host dependencies${NC}"
 DEPS=(live-build debootstrap squashfs-tools xorriso isolinux \
-      syslinux-efi grub-pc-bin grub-efi-amd64-bin mtools dosfstools)
+      syslinux-efi grub-pc-bin grub-efi-amd64-bin mtools dosfstools \
+      debhelper dpkg-dev apt-utils)
 MISSING=()
 for p in "${DEPS[@]}"; do
     if ! dpkg -s "$p" >/dev/null 2>&1; then
@@ -124,6 +125,24 @@ for s in "${BASE_DIR}/../../scripts/"*; do
     [ -f "$s" ] && cp "$s" "$STAGE/"
 done
 echo "==> Staged scripts: $(ls "$STAGE" | wc -l)"
+
+# ---------------- build custom metapackages into local pool ----------------
+# live-build picks up .deb files from config/packages.chroot automatically
+echo "==> Building custom metapackages"
+POOL="${BASE_DIR}/config/packages.chroot"
+mkdir -p "$POOL"
+META_SRC="${BASE_DIR}/../../packages"
+for mp in werlist99-base "werlist99-${EDITION_PROFILE}"; do
+    if [ -d "${META_SRC}/${mp}" ]; then
+        echo "   -> ${mp}"
+        (
+            cd "${META_SRC}/${mp}"
+            dpkg-buildpackage -us -uc -b
+        )
+    fi
+done
+find "${META_SRC}" -maxdepth 1 -name '*.deb' -exec cp -f {} "$POOL/" \;
+rm -f "${META_SRC}"/*.deb
 
 # ---------------- build ----------------
 echo -e "${GREEN}==> Building (this takes a while)...${NC}"
