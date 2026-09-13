@@ -1,0 +1,28 @@
+#!/bin/bash
+# Werlist99 OS - edition package installer (chroot hook, runs early)
+# Installs the edition package list + custom metapackages via plain apt-get,
+# avoiding live-build package-list index quirks.
+
+set -e
+
+echo "==> Werlist99 packages hook (chroot)"
+export DEBIAN_FRONTEND=noninteractive
+export DEBCONF_NONINTERACTIVE_SEEN=true
+
+PKG_SRC=/usr/src/werlist99-packages
+LIST=$(ls "${PKG_SRC}"/werlist99-packages.list.chroot 2>/dev/null | head -1)
+
+apt-get update
+
+# custom metapackages first (pure Depends), then fixup, then the full list
+if [ -n "${LIST}" ]; then
+    dpkg --force-depends -i "${PKG_SRC}"/*.deb || true
+    apt-get -y -f install
+    PACKS=$(grep -E -o '^[a-zA-Z0-9.+-]+' "${LIST}" \
+        | grep -Ev '^$|^#|^werlist99-' | sort -u | tr '\n' ' ')
+    if [ -n "${PACKS}" ]; then
+        apt-get -y install ${PACKS}
+    fi
+fi
+
+echo "PACKAGES_HOOK_COMPLETED" >> /etc/werlist99/install.log

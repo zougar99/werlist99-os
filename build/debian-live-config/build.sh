@@ -91,10 +91,11 @@ echo "==> Configuring live-build (edition: ${EDITION})"
 
 BUILD_APPEND="boot=live components quiet splash loglevel=0 systemd.show_status=0"
 
-# live-build picks up all .list.chroot in config/package-lists/; ensure only selected edition ships
+# live-build installs base system + kernel + firmware only; feature/edition
+# packages are installed by the 0005 chroot hook via plain apt-get (more robust
+# than live-build's package-list index handling)
 mkdir -p config/package-lists
 rm -f config/package-lists/werlist99-*.list.chroot
-cp "editions/${EDITION_LIST}" config/package-lists/
 
 lb config \
     --distribution "$DIST" \
@@ -126,11 +127,10 @@ for s in "${BASE_DIR}/../../scripts/"*; do
 done
 echo "==> Staged scripts: $(ls "$STAGE" | wc -l)"
 
-# ---------------- build custom metapackages into local pool ----------------
-# live-build picks up .deb files from config/packages.chroot automatically
+# ---------------- build custom metapackages & stage for the chroot hook ----------------
 echo "==> Building custom metapackages"
-POOL="${BASE_DIR}/config/packages.chroot"
-mkdir -p "$POOL"
+PKG_STAGE="${BASE_DIR}/config/includes.chroot/usr/src/werlist99-packages"
+mkdir -p "$PKG_STAGE"
 META_SRC="${BASE_DIR}/../../packages"
 for mp in werlist99-base "werlist99-${EDITION_PROFILE}"; do
     if [ -d "${META_SRC}/${mp}" ]; then
@@ -141,8 +141,10 @@ for mp in werlist99-base "werlist99-${EDITION_PROFILE}"; do
         )
     fi
 done
-find "${META_SRC}" -maxdepth 1 -name '*.deb' -exec cp -f {} "$POOL/" \;
+find "${META_SRC}" -maxdepth 1 -name '*.deb' -exec cp -f {} "$PKG_STAGE/" \;
+cp "editions/${EDITION_LIST}" "$PKG_STAGE/werlist99-packages.list.chroot"
 rm -f "${META_SRC}"/*.deb
+echo "==> Staged metapackages: $(ls "$PKG_STAGE" | wc -l)"
 
 # ---------------- build ----------------
 echo -e "${GREEN}==> Building (this takes a while)...${NC}"
