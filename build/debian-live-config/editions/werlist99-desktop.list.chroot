@@ -2,11 +2,14 @@
 # Debian 13 (Trixie) - labwc (Wayland) + Waybar
 # https://github.com/zougar99/werlist99-os
 #
-# NOTE: packages missing from Debian (bookworm or anywhere) were dropped:
-# betterlockscreen, appimagelauncher, fonts-inter, yq, rofi-wayland (-> rofi),
-# swaylock-effects, ananicy-cpp, grub-btrfs, webext-ublock-origin,
-# fonts-amiri (-> fonts-hosny-amiri), fonts-noto-{arabic,kufi-arabic,naskh-arabic}
-# (Arabic glyphs provided by fonts-noto-core). Avoid re-adding them.
+# NOTE: packages missing from Debian (bookworm or anywhere) were dropped or
+# replaced: betterlockscreen, appimagelauncher, fonts-inter, yq, rofi-wayland
+# (-> rofi, Xlib under XWayland), swaylock-effects, ananicy-cpp, grub-btrfs,
+# webext-ublock-origin, fonts-amiri (-> fonts-hosny-amiri),
+# fonts-noto-{arabic,kufi-arabic,naskh-arabic} (Arabic via fonts-noto-core),
+# cpufrequtils, xautolock (-> xss-lock), neofetch (-> fastfetch), exa (-> eza),
+# sane (metapackage; sane-utils/sane-airscan kept), software-properties-common.
+# Avoid re-adding them.
 
 # ---------- Kernel & firmware ----------
 linux-image-amd64
@@ -48,7 +51,6 @@ sudo
 polkitd
 irqbalance
 thermald
-cpufrequtils
 
 # ---------- Wayland compositor (labwc) ----------
 labwc
@@ -82,7 +84,7 @@ xinit
 lxpolkit
 i3lock
 feh
-xautolock
+xss-lock
 xdotool
 wmctrl
 
@@ -203,7 +205,7 @@ zenity
 htop
 btop
 lxtask
-neofetch
+fastfetch
 inxi
 lshw
 lsof
@@ -213,7 +215,7 @@ tree
 ncdu
 duf
 bat
-exa
+eza
 fd-find
 ripgrep
 fzf
@@ -251,7 +253,6 @@ cups
 cups-filters
 printer-driver-all
 simple-scan
-sane
 sane-utils
 sane-airscan
 
@@ -259,7 +260,6 @@ sane-airscan
 apt-transport-https
 ca-certificates
 gnupg
-software-properties-common
 flatpak
 flatpak-xdg-utils
 # appimagelauncher not in Bookworm; AppImage support via fusermount (fuse)
