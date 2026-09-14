@@ -36,6 +36,11 @@ done
 
 mkdir -p /var/log/werlist99
 
+# --- 1c. session/greetd scripts come via includes.chroot, not scripts/ ---
+# (the loop above stages only what build.sh copies into /usr/src); force
+# executable so greetd can run them regardless of source file mode.
+chmod 755 /usr/local/bin/werlist99-session /usr/local/bin/werlist99-greetd-setup 2>/dev/null || true
+
 # --- 1b. create greeter user (used by greetd on installed systems) ---
 if ! id greeter >/dev/null 2>&1; then
     useradd --system --create-home --shell /bin/bash --groups video,input greeter 2>/dev/null || true
@@ -50,7 +55,17 @@ systemctl enable hide-console.service
 systemctl enable werlist99-bootguard.service
 systemctl enable snapper-timeline.timer 2>/dev/null || true
 systemctl enable werlist99-greetd-setup.service
+# greetd ships with only Alias=display-manager.service (no WantedBy), so
+# systemctl enable alone never reaches any target. Force-start it at
+# multi-user.target via an [Install] drop-in, and free tty1 from the console
+# getty so greetd can own vt1.
+mkdir -p /etc/systemd/system/greetd.service.d
+cat > /etc/systemd/system/greetd.service.d/93-werlist99-enable.conf <<'EOF'
+[Install]
+WantedBy=multi-user.target
+EOF
 systemctl enable greetd.service
+systemctl mask getty@tty1.service 2>/dev/null || true
 # passive feature timers (low resource features)
 systemctl enable werlist99-autonight.timer 2>/dev/null || true
 systemctl enable werlist99-screen-time.timer 2>/dev/null || true
