@@ -31,6 +31,10 @@ echo 'DPkg::options:: "--force-confold";' >> /etc/apt/apt.conf.d/99werlist99-loc
 # skip dpkg's post-invoke 'apt-get clean' (avoids touching the cache lock that
 # a concurrent build transaction may be holding while our install already done)
 echo 'DPkg::Post-Invoke:: "true";' >> /etc/apt/apt.conf.d/99werlist99-lock-timeout
+# override apt's compiled-in default Post-Invoke that literally runs
+# 'echo Cleaning...; apt-get clean' (it re-touches the same lock and aborts
+# the whole ISO build when a sibling apt holds it) with a no-op entry
+echo 'DPkg::Post-Invoke "";' >> /etc/apt/apt.conf.d/99werlist99-lock-timeout
 
 apt-get update
 

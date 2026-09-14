@@ -193,11 +193,10 @@ ISO="live-image-${ARCH}.hybrid.iso"
 BUILD_OK=1
 for attempt in 1 2 3; do
     echo "==> lb build attempt ${attempt}"
-    if sudo lb build 2>&1 | tee build.log; then
-        BUILD_OK=0
-        break
-    fi
-    if [ -f "$ISO" ]; then
+    sudo lb build 2>&1 | tee build.log
+    rc=${PIPESTATUS[0]}
+    echo "==> attempt ${attempt}: lb rc=${rc}, iso present: $([ -f "$ISO" ] && echo yes || echo no)"
+    if [ "$rc" -eq 0 ] || [ -f "$ISO" ]; then
         BUILD_OK=0
         break
     fi
