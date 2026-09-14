@@ -27,6 +27,7 @@ jobs:
           VER="1.0.0+git${{ github.run_number }}"
           echo "Building packages at version ${VER}"
           for p in packages/*/; do
+            [ -f "$p/debian/changelog" ] || { echo "skip ${p} (no debian/)"; continue; }
             name=$(basename "$p")
             echo "==> ${name}"
             (
