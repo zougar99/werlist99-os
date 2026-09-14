@@ -78,6 +78,21 @@ export APT_OPTIONS="${APT_OPTIONS:--y -o DPkg::Post-Invoke= -o Acquire::Lock::Ti
 echo 'DPkg::Lock::Timeout "1200";' > /etc/apt/apt.conf.d/99werlist99-host-lock
 echo 'Acquire::Lock::Timeout "1200";' >> /etc/apt/apt.conf.d/99werlist99-host-lock
 
+# dpkg's post-invoke spawns a NEW 'apt-get clean' that re-reads config (does
+# not see CLI -o), and a concurrent live-build apt often holds the cache lock
+# at that instant -> the fresh clean dies and aborts the whole build right
+# before ISO creation. Shadow apt-get on PATH so 'clean' is a no-op for every
+# apt invocation, including inside the chroot (which shares this filesystem).
+if [ ! -x /usr/local/bin/apt-get ]; then
+    mkdir -p /usr/local/bin
+    cat > /usr/local/bin/apt-get <<'WRAP'
+#!/bin/sh
+if [ "$1" = "clean" ]; then exit 0; fi
+exec /usr/bin/apt-get "$@"
+WRAP
+    chmod +x /usr/local/bin/apt-get
+fi
+
 # ---------------- required host packages ----------------
 echo -e "${YELLOW}==> Checking host dependencies${NC}"
 DEPS=(live-build debootstrap squashfs-tools xorriso isolinux \
