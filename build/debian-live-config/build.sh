@@ -201,7 +201,7 @@ for attempt in 1 2 3; do
         break
     fi
     echo "==> attempt ${attempt} failed, cleaning and retrying"
-    sudo lb clean --purge || true
+    sudo lb clean || true
     rm -f "$ISO" filesystem.squashfs
 done
 
