@@ -95,6 +95,14 @@ WRAP
     chmod +x /usr/bin/apt-get
 fi
 
+# documented way to drop the compiled-in 'apt-get clean' Post-Invoke list entry
+echo 'DPkg::Post-Invoke-;' > /etc/apt/apt.conf.d/98werlist99-postinvoke
+
+# runtime diagnostics (visible in CI log before the long build)
+echo "==> apt-get wrapper:"; ls -la /usr/bin/apt-get*
+apt-config dump 2>/dev/null | grep -i 'Post-Invoke' || true
+/usr/bin/apt-get clean; echo "clean rc=$?"
+
 # ---------------- required host packages ----------------
 echo -e "${YELLOW}==> Checking host dependencies${NC}"
 DEPS=(live-build debootstrap squashfs-tools xorriso isolinux \
@@ -178,16 +186,33 @@ echo "==> Staged metapackages: $(ls "$PKG_STAGE" | wc -l)"
 echo -e "${GREEN}==> Building (this takes a while)...${NC}"
 START_TIME=$(date +%s)
 
-sudo lb build 2>&1 | tee build.log
+# live-build's own apt calls can hit a transient cache-lock race at the binary
+# stage (a sibling hook apt holding the lock while another runs its post-invoke
+# clean); a plain retry defeats the small restart-jitter that fight uses
+ISO="live-image-${ARCH}.hybrid.iso"
+BUILD_OK=1
+for attempt in 1 2 3; do
+    echo "==> lb build attempt ${attempt}"
+    if sudo lb build 2>&1 | tee build.log; then
+        BUILD_OK=0
+        break
+    fi
+    if [ -f "$ISO" ]; then
+        BUILD_OK=0
+        break
+    fi
+    echo "==> attempt ${attempt} failed, cleaning and retrying"
+    sudo lb clean --purge || true
+    rm -f "$ISO" filesystem.squashfs
+done
 
 END_TIME=$(date +%s)
 BUILD_TIME=$((END_TIME - START_TIME))
 
-ISO="live-image-${ARCH}.hybrid.iso"
 FINAL="${OUT_DIR}/${ISO_NAME}"
 
 mkdir -p "${OUT_DIR}"
-if [ -f "$ISO" ]; then
+if [ "${BUILD_OK}" -eq 0 ] && [ -f "$ISO" ]; then
     mv -f "$ISO" "$FINAL"
 else
     echo -e "${RED}!! Build completed but ${ISO} not found; check build.log${NC}" >&2
