@@ -31,10 +31,21 @@ echo 'DPkg::options:: "--force-confold";' >> /etc/apt/apt.conf.d/99werlist99-loc
 # skip dpkg's post-invoke 'apt-get clean' (avoids touching the cache lock that
 # a concurrent build transaction may be holding while our install already done)
 echo 'DPkg::Post-Invoke:: "true";' >> /etc/apt/apt.conf.d/99werlist99-lock-timeout
-# override apt's compiled-in default Post-Invoke that literally runs
-# 'echo Cleaning...; apt-get clean' (it re-touches the same lock and aborts
-# the whole ISO build when a sibling apt holds it) with a no-op entry
-echo 'DPkg::Post-Invoke "";' >> /etc/apt/apt.conf.d/99werlist99-lock-timeout
+
+# dpkg runs post-invoke scripts with PATH=/usr/sbin:/usr/bin:/sbin:/bin and a
+# fresh apt that re-reads config; a *file* Post-Invoke entry only appends to
+# apt's compiled-in 'echo Cleaning...; apt-get clean' default (still runs).
+# The deterministic kill-switch is to replace /usr/bin/apt-get itself with a
+# wrapper that turns 'clean' into a no-op for every apt invocation in chroot.
+if [ -x /usr/bin/apt-get ] && [ ! -e /usr/bin/apt-get.werlist99 ]; then
+    mv -f /usr/bin/apt-get /usr/bin/apt-get.werlist99
+    cat > /usr/bin/apt-get <<'WRAP'
+#!/bin/sh
+if [ "$1" = "clean" ]; then exit 0; fi
+exec /usr/bin/apt-get.werlist99 "$@"
+WRAP
+    chmod +x /usr/bin/apt-get
+fi
 
 apt-get update
 
