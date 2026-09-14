@@ -16,14 +16,23 @@ strings:
     releaseNotesUrl:     "https://github.com/zougar99/werlist99-os/releases"
 
 images:
-    productLogo:    "logo.png"
-    productIcon:    "icon.png"
-    productWelcome: "welcome.png"
+    productLogo:    "logo.svg"
+    productIcon:    "icon.svg"
+    productWelcome: "welcome.svg"
 
 slideshow: "show.qml"
 
 style:
-    sidebarBackground:    "#1E1E1E"
-    sidebarText:          "#FFFFFF"
-    sidebarTextSelect:    "#0078D4"
-    sidebarTextHighlight: "#FFFFFF"
+    sidebarBackground:        "#1E1E2E"
+    sidebarText:              "#FFFFFF"
+    sidebarTextSelect:        "#89B4FA"
+    sidebarTextHighlight:     "#CDD6F4"
+    sidebarBackgroundCurrent: "#313244"
+    windowBackground:         "#11111B"
+    windowText:               "#CDD6F4"
+    buttonBackground:         "#89B4FA"
+    buttonBackgroundHover:    "#74C7EC"
+    buttonText:               "#FFFFFF"
+    progressBarBackground:    "#313244"
+    progressBarFill:          "#89B4FA"
+    accent:                   "#89B4FA"

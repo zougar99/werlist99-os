@@ -75,6 +75,8 @@ git
 
 # ---------- Installer available ----------
 calamares
+qml6-module-qtquick
+libqt6svg6
 
 # ---------- Fonts ----------
 fonts-noto-core

@@ -115,6 +115,8 @@ acpid
 
 # ---------- Installer ----------
 calamares
+qml6-module-qtquick
+libqt6svg6
 
 # ---------- Live system ----------
 live-boot

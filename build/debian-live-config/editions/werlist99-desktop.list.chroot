@@ -276,6 +276,8 @@ jq
 
 # ---------- Installer ----------
 calamares
+qml6-module-qtquick
+libqt6svg6
 qt6-qpa-plugins
 
 # ---------- Live system ----------
