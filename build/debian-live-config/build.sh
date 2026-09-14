@@ -200,8 +200,7 @@ for attempt in 1 2 3; do
         BUILD_OK=0
         break
     fi
-    echo "==> attempt ${attempt} failed, cleaning and retrying"
-    sudo lb clean || true
+    echo "==> attempt ${attempt} failed, retrying (keeping config stage)"
     rm -f "$ISO" filesystem.squashfs
 done
 
