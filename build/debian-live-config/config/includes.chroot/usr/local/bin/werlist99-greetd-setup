@@ -1,0 +1,42 @@
+#!/bin/sh
+# Werlist99 OS - greetd configuration generator (boot-time oneshot)
+# Live sessions (booted from ISO): autologin straight into labwc.
+# Installed systems: tuigreet session picker (Wayland session launcher).
+
+LIVE_DETECTED=no
+
+for p in /run/live/medium /lib/live/mount/medium /etc/live; do
+    if [ -d "$p" ]; then
+        LIVE_DETECTED=yes
+        break
+    fi
+done
+
+LIVE_USER="${WERLIST99_LIVE_USER:-user}"
+
+if [ "$LIVE_DETECTED" = "yes" ]; then
+    # --- live session: autologin into labwc ---
+    cat > /etc/greetd/config.toml <<EOF
+
+[terminal]
+vt = 1
+
+[default_session]
+command = "/usr/local/bin/werlist99-session"
+user = "$LIVE_USER"
+
+[initial_session]
+command = "/usr/local/bin/werlist99-session"
+user = "$LIVE_USER"
+EOF
+else
+    # --- installed system: tuigreet session picker ---
+    cat > /etc/greetd/config.toml <<'EOF'
+[terminal]
+vt = 1
+
+[default_session]
+command = "tuigreet --time --cmd /usr/local/bin/werlist99-session"
+user = "greeter"
+EOF
+fi

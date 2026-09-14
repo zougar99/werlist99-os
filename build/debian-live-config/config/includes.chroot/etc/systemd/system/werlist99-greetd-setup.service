@@ -1,0 +1,11 @@
+[Unit]
+Description=Werlist99 greetd configuration (live autologin / installed greeter)
+Before=greetd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/werlist99-greetd-setup
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

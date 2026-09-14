@@ -26,7 +26,8 @@ for s in werlist99 \
          werlist99-privacy werlist99-ask \
          werlist99-boot werlist99-sandbox \
          werlist99-touch werlist99-wallpaper-video \
-         werlist99-bus werlist99-update werlist99-update-check; do
+         werlist99-bus werlist99-update werlist99-update-check \
+         werlist99-session werlist99-greetd-setup; do
     if [ -f "/usr/src/werlist99-scripts/$s" ]; then
         cp "/usr/src/werlist99-scripts/$s" /usr/local/bin/
         chmod 755 /usr/local/bin/"$s"
@@ -34,6 +35,11 @@ for s in werlist99 \
 done
 
 mkdir -p /var/log/werlist99
+
+# --- 1b. create greeter user (used by greetd on installed systems) ---
+if ! id greeter >/dev/null 2>&1; then
+    useradd --system --create-home --shell /bin/bash --groups video,input greeter 2>/dev/null || true
+fi
 
 # --- 2. enable services ---
 systemctl enable dbus-broker.service
@@ -43,6 +49,8 @@ systemctl enable werlist99-gaming-monitor.service
 systemctl enable hide-console.service
 systemctl enable werlist99-bootguard.service
 systemctl enable snapper-timeline.timer 2>/dev/null || true
+systemctl enable werlist99-greetd-setup.service
+systemctl enable greetd.service
 # passive feature timers (low resource features)
 systemctl enable werlist99-autonight.timer 2>/dev/null || true
 systemctl enable werlist99-screen-time.timer 2>/dev/null || true

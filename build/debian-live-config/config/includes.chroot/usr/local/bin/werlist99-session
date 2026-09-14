@@ -1,0 +1,16 @@
+#!/bin/sh
+# Werlist99 OS - labwc session launcher (used by greetd)
+# Sets up a Wayland session and starts labwc with the Werlist99 config.
+
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=labwc
+export XDG_SESSION_DESKTOP=labwc
+
+# Ensure the Compositor has config for this user (live user / first login)
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
+if [ ! -f "${CONFIG_DIR}/labwc/rc.xml" ] && [ -d /etc/skel/.config/labwc ]; then
+    mkdir -p "${CONFIG_DIR}"
+    cp -rn /etc/skel/.config/labwc "${CONFIG_DIR}/" 2>/dev/null || true
+fi
+
+exec labwc

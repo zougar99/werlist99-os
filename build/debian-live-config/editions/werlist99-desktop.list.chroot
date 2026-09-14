@@ -54,6 +54,8 @@ thermald
 
 # ---------- Wayland compositor (labwc) ----------
 labwc
+greetd
+tuigreet
 waybar
 rofi
 mako-notifier
