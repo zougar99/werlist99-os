@@ -68,12 +68,15 @@ if [ "$EUID" -ne 0 ]; then
 fi
 
 # apt runs concurrently inside the build environment (live-build installs its
-# own binary deps, e.g. isolinux, via apt while we run apt too) -> let every
-# local apt wait on file locks instead of dying on a transient lock race, and
-# drop dpkg's post-invoke 'apt-get clean' (it only re-touches that same lock)
+# own binary deps, e.g. isolinux, via apt while we run apt too). live-build
+# runs its apt calls with an isolated config, so the reliable knobs are the
+# APT_OPTIONS env it appends to every apt-get: drop dpkg's post-invoke
+# 'apt-get clean' (it re-touches the same cache lock) and wait on locks.
+export APT_OPTIONS="${APT_OPTIONS:--o DPkg::Post-Invoke= -o Acquire::Lock::Timeout=1200 -o DPkg::Lock::Timeout=1200}"
+
+# belt & suspenders: also configure plain apt on this machine
 echo 'DPkg::Lock::Timeout "1200";' > /etc/apt/apt.conf.d/99werlist99-host-lock
 echo 'Acquire::Lock::Timeout "1200";' >> /etc/apt/apt.conf.d/99werlist99-host-lock
-echo 'DPkg::Post-Invoke:: "true";' >> /etc/apt/apt.conf.d/99werlist99-host-lock
 
 # ---------------- required host packages ----------------
 echo -e "${YELLOW}==> Checking host dependencies${NC}"
