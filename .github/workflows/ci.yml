@@ -88,7 +88,7 @@ jobs:
                    werlist99-phone werlist99-search \
                    werlist99-privacy werlist99-ask werlist99-boot \
                    werlist99-sandbox werlist99-touch werlist99-wallpaper-video \
-                   werlist99-bus; do
+                   werlist99-bus werlist99-update werlist99-update-check; do
             test -f "scripts/$s" || { echo "missing scripts/$s"; exit 1; }
           done
 

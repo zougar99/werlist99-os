@@ -1,0 +1,9 @@
+#!/bin/sh
+# Werlist99 OS - labwc session autostart (/etc/skel: applies to any new user,
+# including the live user and the user created by Calamares).
+
+# Settings backend D-Bus service (org.werlist99.Settings)
+/usr/local/bin/werlist99-bus serve &
+
+# Periodic update checker (silent; prompts only when updates exist)
+/usr/local/bin/werlist99-update-check &

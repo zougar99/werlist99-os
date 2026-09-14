@@ -1,0 +1,62 @@
+#!/bin/bash
+#
+# werlist99-update-check - periodic silent update checker.
+# Started from the desktop autostart; loops forever and pops up a
+# prompt when a newer build of the Werlist99 packages is available.
+#
+# Usage:
+#   werlist99-update-check          loop forever (default interval 6h)
+#   werlist99-update-check --once   single check, optional notifications
+#   werlist99-update-check --interval 1800   override interval (seconds)
+#
+set -u
+
+CONF=/etc/werlist99/update.conf
+INTERVAL=21600
+[ -r "$CONF" ] && . "$CONF"
+INTERVAL="${WERLIST99_INTERVAL:-$INTERVAL}"
+
+ONCE=0
+args=("$@")
+i=0
+while [ "$i" -lt "${#args[@]}" ]; do
+    case "${args[$i]}" in
+        --once) ONCE=1 ;;
+        --interval)
+            i=$((i+1))
+            INTERVAL="${args[$i]:-${INTERVAL}}"
+            ;;
+        *) echo "Unknown option: ${args[$i]}" >&2; exit 2 ;;
+    esac
+    i=$((i+1))
+done
+
+need_update() {
+    local count
+    count=$(/usr/local/bin/werlist99-update --check 2>/dev/null |
+        sed -n 's/^== \([0-9]*\) package.*/\1/p')
+    [ -n "$count" ] && [ "$count" -gt 0 ]
+}
+
+if [ "$ONCE" -eq 1 ]; then
+    if need_update; then
+        printf "Werlist99 packages are available (use 'werlist99-update')\n"
+    else
+        printf "Werlist99 is up to date\n"
+    fi
+    exit 0
+fi
+
+logger -t werlist99-update-check "started (interval ${INTERVAL}s)"
+
+while true; do
+    if need_update; then
+        logger -t werlist99-update-check "updates available"
+        notify-send "Werlist99 Updates" \
+            "New Werlist99 packages available. Click to update." \
+            2>/dev/null || zenity --info --title="Werlist99 Updates" \
+            --text "New Werlist99 packages available." \
+            2>/dev/null || true
+    fi
+    sleep "$INTERVAL"
+done

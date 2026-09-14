@@ -1,0 +1,178 @@
+#!/bin/bash
+#
+# werlist99-update - fetch and install Werlist99 packages from GitHub Releases.
+#
+# Usage:
+#   werlist99-update [--yes]          update now (prompt unless --yes)
+#   werlist99-update --check          exit 0 if updates are available (no install)
+#   werlist99-update --version        print current package versions
+#
+# Config: /etc/werlist99/update.conf
+#   WERLIST99_REPO   "owner/repo"          default zougar99/werlist99-os
+#   WERLIST99_RELEASE rolling release tag   default werlist99-packages
+#   WERLIST99_TOKEN  GitHub PAT (needed for PRIVATE repos)
+#   WERLIST99_AUTO   0|1  apply --yes behaviour by default
+#
+set -euo pipefail
+
+CONF=/etc/werlist99/update.conf
+VERFILE=/etc/werlist99/packages.conf
+VERSION_FILE=/etc/werlist99/version
+
+WERLIST99_REPO="zougar99/werlist99-os"
+WERLIST99_RELEASE="werlist99-packages"
+WERLIST99_TOKEN=""
+WERLIST99_AUTO=0
+[ -r "$CONF" ] && . "$CONF"
+
+MODE=update
+YES="$WERLIST99_AUTO"
+for a in "$@"; do
+    case "$a" in
+        --yes) YES=1 ;;
+        --check) MODE=check ;;
+        --version) MODE=version ;;
+        *) echo "Unknown option: $a" >&2; exit 2 ;;
+    esac
+done
+
+NOTIFY() { notify-send "Werlist99" "$1" 2>/dev/null || true; }
+
+api_get() {
+    local url="$1" out="$2"
+    if [ -n "$WERLIST99_TOKEN" ]; then
+        curl -fsS -H "Authorization: token ${WERLIST99_TOKEN}" "$url" -o "$out"
+    else
+        curl -fsS "$url" -o "$out"
+    fi
+}
+
+load_installed_versions() {
+    # reads /etc/werlist99/packages.conf ("pkg version" lines) falling back
+    # to the werlist99-* packages dpkg knows about
+    if [ ! -s "$VERFILE" ]; then
+        : > "$VERFILE"
+        for p in $(dpkg-query -W -f='${Package}\n' 'werlist99-*' 2>/dev/null || true); do
+            echo "$p $(dpkg-query -W -f='${Version}' "$p")" >> "$VERFILE"
+        done
+    fi
+}
+
+installed_version() {
+    local pkg="$1" v=""
+    v=$(awk -v p="$pkg" '$1==p {print $2; exit}' "$VERFILE" 2>/dev/null || true)
+    [ -n "$v" ] && echo "$v" && return 0
+    dpkg-query -W -f='${Version}' "$pkg" 2>/dev/null || true
+}
+
+if [ "$MODE" = version ]; then
+    load_installed_versions
+    cat "$VERFILE"
+    exit 0
+fi
+
+# ---------------- fetch release metadata ----------------
+TMP=$(mktemp -d /tmp/werlist99-update.XXXXXX)
+trap 'rm -rf "$TMP"' EXIT
+META="$TMP/metadata.json"
+
+API="https://api.github.com/repos/${WERLIST99_REPO}/releases/tags/${WERLIST99_RELEASE}"
+if ! api_get "$API" "$META"; then
+    echo "!! Could not fetch release ${WERLIST99_RELEASE}" >&2
+    echo "   (private repo? set WERLIST99_TOKEN in ${CONF})" >&2
+    exit 1
+fi
+
+if ! command -v jq >/dev/null 2>&1; then
+    echo "!! jq is required" >&2
+    exit 1
+fi
+
+load_installed_versions
+write_versions_file() {
+    : > "$VERFILE"
+    local pkg v
+    for pkg in $(jq -r '.versions | keys[]' "$META"); do
+        v=$(installed_version "$pkg")
+        echo "$pkg $v" >> "$VERFILE"
+    done
+}
+write_versions_file
+
+OUTDATED=0
+VERSIONS_LINE=""
+while IFS= read -r pkg; do
+    remote=$(jq -r --arg p "$pkg" '.versions[$p]' "$META")
+    local_v=$(installed_version "$pkg")
+    if [ -n "$remote" ] && [ "$remote" != "$local_v" ] && \
+       dpkg --compare-versions "$remote" gt "$local_v" 2>/dev/null; then
+        OUTDATED=$((OUTDATED+1))
+        VERSIONS_LINE="${VERSIONS_LINE}  ${pkg}: ${local_v:-none} -> ${remote}\n"
+    fi
+done < <(jq -r '.versions | keys[]' "$META")
+
+if [ "$OUTDATED" -eq 0 ]; then
+    echo "== Werlist99 is up to date"
+    exit 0
+fi
+
+if [ "$MODE" = check ]; then
+    printf "== %d package(s) available for update\n" "$OUTDATED"
+    printf "%b" "$VERSIONS_LINE"
+    exit 0
+fi
+
+echo "== Werlist99 updates available:"
+printf "%b" "$VERSIONS_LINE"
+
+if [ "$YES" -eq 0 ]; then
+    if command -v zenity >/dev/null 2>&1 && [ -n "${DISPLAY:-}" ]; then
+        zenity --question \
+            --title="Werlist99 Updates" \
+            --text "${OUTDATED} Werlist99 update(s) available.\nInstall now?" \
+            --ok-label="Update" --cancel-label="Later" || exit 0
+    else
+        printf "Update now? [y/N] "
+        read -r ans
+        case "${ans:-}" in y|Y) ;; *) exit 0 ;; esac
+    fi
+fi
+
+# ---------------- snapshot (best-effort, btrfs only) ----------------
+if command -v werlist99-snapshot >/dev/null 2>&1 && \
+   grep -qs ' btrfs ' /proc/mounts; then
+    echo "== Creating snapshot before update"
+    sudo werlist99-snapshot "pre-update-$(date +%Y%m%d-%H%M%S)" || echo "!! snapshot skipped" >&2
+fi
+
+# ---------------- download & install ----------------
+echo "== Downloading updated packages"
+ASSET_NAMES=$(jq -r '.assets[] | select(.name|test("^werlist99-.*\\.deb$")) | .name' "$META")
+if [ -z "$ASSET_NAMES" ]; then
+    echo "!! No werlist99-*.deb assets in release" >&2
+    exit 1
+fi
+
+BASE="https://github.com/${WERLIST99_REPO}/releases/download/${WERLIST99_RELEASE}/"
+for n in $ASSET_NAMES; do
+    echo "   -> ${n}"
+    curl -fsSL "${BASE}${n}" -o "$TMP/$n"
+done
+
+echo "== Installing"
+sudo dpkg -i "$TMP"/werlist99-*.deb || true
+sudo apt-get -y -f install || true
+
+if dpkg --compare-versions "$(installed_version werlist99-base)" lt "$(jq -r '.versions["werlist99-base"]' "$META")" 2>/dev/null; then
+    echo "!! Some packages failed to update; run: sudo apt-get -f install" >&2
+    NOTIFY "Werlist99 update failed to complete."
+    exit 1
+fi
+
+# ---------------- persist versions ----------------
+BUILD=$(jq -r '.build' "$META")
+write_versions_file
+echo "$BUILD" | sudo tee "$VERSION_FILE" >/dev/null
+
+echo "== Update complete (build ${BUILD})"
+NOTIFY "Werlist99 update complete (build ${BUILD})."
