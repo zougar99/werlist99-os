@@ -81,16 +81,18 @@ echo 'Acquire::Lock::Timeout "1200";' >> /etc/apt/apt.conf.d/99werlist99-host-lo
 # dpkg's post-invoke spawns a NEW 'apt-get clean' that re-reads config (does
 # not see CLI -o), and a concurrent live-build apt often holds the cache lock
 # at that instant -> the fresh clean dies and aborts the whole build right
-# before ISO creation. Shadow apt-get on PATH so 'clean' is a no-op for every
-# apt invocation, including inside the chroot (which shares this filesystem).
-if [ ! -x /usr/local/bin/apt-get ]; then
-    mkdir -p /usr/local/bin
-    cat > /usr/local/bin/apt-get <<'WRAP'
+# before ISO creation. dpkg runs scripts with PATH=/usr/sbin:/usr/bin:/sbin:/bin
+# so a /usr/local/bin shim can't intercept it; replace /usr/bin/apt-get itself
+# with a wrapper that turns 'clean' into a no-op for every apt invocation,
+# including inside the chroot (which shares this filesystem).
+if [ -x /usr/bin/apt-get ] && [ ! -e /usr/bin/apt-get.werlist99 ]; then
+    mv -f /usr/bin/apt-get /usr/bin/apt-get.werlist99
+    cat > /usr/bin/apt-get <<'WRAP'
 #!/bin/sh
 if [ "$1" = "clean" ]; then exit 0; fi
-exec /usr/bin/apt-get "$@"
+exec /usr/bin/apt-get.werlist99 "$@"
 WRAP
-    chmod +x /usr/local/bin/apt-get
+    chmod +x /usr/bin/apt-get
 fi
 
 # ---------------- required host packages ----------------
