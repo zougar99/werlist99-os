@@ -72,7 +72,7 @@ fi
 # runs its apt calls with an isolated config, so the reliable knobs are the
 # APT_OPTIONS env it appends to every apt-get: drop dpkg's post-invoke
 # 'apt-get clean' (it re-touches the same cache lock) and wait on locks.
-export APT_OPTIONS="${APT_OPTIONS:--o DPkg::Post-Invoke= -o Acquire::Lock::Timeout=1200 -o DPkg::Lock::Timeout=1200}"
+export APT_OPTIONS="${APT_OPTIONS:--y -o DPkg::Post-Invoke= -o Acquire::Lock::Timeout=1200 -o DPkg::Lock::Timeout=1200}"
 
 # belt & suspenders: also configure plain apt on this machine
 echo 'DPkg::Lock::Timeout "1200";' > /etc/apt/apt.conf.d/99werlist99-host-lock
