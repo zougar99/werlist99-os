@@ -12,7 +12,7 @@
 - SSD detected → TRIM enabled automatically
 
 ## Steps (6)
-1. **Welcome** — choose language (العربية / English / Français)
+1. **Welcome** — choose language (English / French / Arabic)
 2. **Keyboard** — Arabic / French AZERTY / English QWERTY (test box)
 3. **Disk** — Erase disk / Alongside Windows / Manual
    - optional: `[x] Encrypt disk` (LUKS2)

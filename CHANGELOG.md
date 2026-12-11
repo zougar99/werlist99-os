@@ -1,5 +1,24 @@
 # Werlist99 OS Changelog
 
+## [Unreleased] - V4.1 (English-only project)
+
+### Changed — everything in English
+- `README.md` rewritten as a complete, professional English README:
+  highlights, editions, desktop stack, repository layout, full CLI quick
+  reference, key features, build/install/test getting-started, docs table,
+  development guidelines, license.
+- All remaining Arabic content translated or removed — the repository is now
+  100% English:
+  - `scripts/werlist99-format` prompts/messages (Format Mode UI).
+  - `docs/ROADMAP.md`, `docs/installation.md`, `docs/spec-v2-part1.md`,
+    `docs/spec-v2-part2.md` notes and headings.
+  - `configs/layouts.json` (`name_ar` fields removed), Thunar `uca.xml`
+    (`<name_ar>` removed), `werlist99-terminal.desktop` + settings
+    `PKGBUILD` (`Name[ar]` removed).
+  - Calamares branding in `configs/calamares/` synced from the newer
+    English airootfs versions (slideshow + branding.desc; also picks up the
+    full V2 color palette and correct product art paths).
+
 ## [Unreleased] - V4.0 (Arch Linux base — open source pivot)
 
 ### Changed — base system: Debian 12 → **Arch Linux**

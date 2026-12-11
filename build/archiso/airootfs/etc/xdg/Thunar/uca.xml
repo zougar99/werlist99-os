@@ -7,7 +7,6 @@
   <action>
     <icon>utilities-terminal</icon>
     <name>Open terminal here</name>
-    <name_ar>افتح الطرفية هنا</name_ar>
     <submenu>Werlist99 Actions</submenu>
     <unique-id>1710000000</unique-id>
     <command>foot --working-directory %f</command>
@@ -26,7 +25,6 @@
   <action>
     <icon>package-x-generic</icon>
     <name>Extract here</name>
-    <name_ar>فك الضغط هنا</name_ar>
     <submenu>Werlist99 Actions</submenu>
     <unique-id>1710000001</unique-id>
     <command>7z x %f</command>
@@ -39,7 +37,6 @@
   <action>
     <icon>image-x-generic</icon>
     <name>Set as wallpaper</name>
-    <name_ar>اجعله خلفية</name_ar>
     <submenu>Werlist99 Actions</submenu>
     <unique-id>1710000002</unique-id>
     <command>werlist99-set-wallpaper %f</command>
@@ -52,7 +49,6 @@
   <action>
     <icon>zoom-fit-best</icon>
     <name>Compare files</name>
-    <name_ar>قارن الملفات</name_ar>
     <submenu>Werlist99 Actions</submenu>
     <unique-id>1710000003</unique-id>
     <command>meld %F</command>

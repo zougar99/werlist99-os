@@ -24,7 +24,6 @@ package() {
 [Desktop Entry]
 Type=Application
 Name=Settings
-Name[ar]=الإعدادات
 Comment=System settings for Werlist99 OS
 Exec=werlist99-settings-gui
 Icon=werlist99-logo

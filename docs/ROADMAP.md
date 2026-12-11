@@ -1,6 +1,6 @@
 # Werlist99 OS — Analysis & Roadmap
 
-> تحليل المشروع + خطة التطوير / Project analysis + development plan.
+> Project analysis + development plan.
 > Last updated: 2026-12-11
 
 ---

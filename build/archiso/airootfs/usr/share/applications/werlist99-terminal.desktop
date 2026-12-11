@@ -1,7 +1,6 @@
 [Desktop Entry]
 Type=Application
 Name=Werlist99 Terminal
-Name[ar]=طرفية Werlist99
 Comment=Quake-style drop-down terminal (F12)
 Exec=/usr/local/bin/werlist99-terminal
 Icon=utilities-terminal
