@@ -1,9 +1,54 @@
 #!/bin/bash
 # werlist99-appmenu - Waybar app-menu module (JSON): current focused app name
 # Invoked by custom/appmenu.$exp
-# Output via D-Bus (labwc): use wlr's focused-client if available.
+# Focused-client detection (best effort):
+#   1. lswt (wlroots toplevel list)  2. swaymsg tree  3. xdotool  4. fallback
 set -euo pipefail
 
-TITLE="$(cat /proc/$(pgrep -f labwc | head -1)/comm 2>/dev/null || echo Werlist99)"
-# Simple approach: report focused window title via swayipc? labwc lacks ipc.
-echo "{\"text\":\"\",\"tooltip\":\"$TITLE\"}"
+from_lswt() {
+    command -v lswt >/dev/null 2>&1 || return 1
+    lswt -j 2>/dev/null | python3 -c '
+import json, sys
+try:
+    d = json.load(sys.stdin)
+    for t in d.get("toplevels", []):
+        if t.get("app_id"):
+            print(t["app_id"]); break
+except Exception:
+    pass
+' 2>/dev/null
+}
+
+from_swaymsg() {
+    command -v swaymsg >/dev/null 2>&1 || return 1
+    swaymsg -t get_tree 2>/dev/null | python3 -c '
+import json, sys
+def walk(n):
+    if n.get("focused"):
+        return n.get("app_name") or n.get("name") or ""
+    for c in n.get("nodes", []) + n.get("floating_nodes", []):
+        r = walk(c)
+        if r:
+            return r
+    return ""
+try:
+    print(walk(json.load(sys.stdin)))
+except Exception:
+    pass
+' 2>/dev/null
+}
+
+from_xdotool() {
+    command -v xdotool >/dev/null 2>&1 || return 1
+    xdotool getactivewindow getwindowname 2>/dev/null
+}
+
+APP=""
+for probe in from_lswt from_swaymsg from_xdotool; do
+    APP="$($probe || true)"
+    [ -n "$APP" ] && break
+done
+
+APP="${APP%% -*}"      # trim window title suffixes
+[ -n "$APP" ] || APP="Werlist99"
+printf '{"text":"","tooltip":"%s"}\n' "$APP"

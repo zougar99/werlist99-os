@@ -2,7 +2,7 @@
 #
 # werlist99-features - feature registry (15 extra ideas)
 # Usage: werlist99-features list|status <name>|read <name>
-conf="/etc/werlist99/features.conf"
+conf="${WERLIST99_FEATURES_CONF:-/etc/werlist99/features.conf}"
 
 case "${1:-}" in
     list)
@@ -12,8 +12,8 @@ case "${1:-}" in
         grep "^${2}:" "$conf" 2>/dev/null | sed "s/^${2}: *//; s/[ {},]/ /g" || echo "unknown feature: $2"
         ;;
     read)
-        f=$(grep "^${2}:" "$conf" | grep -oP 'file: \K[^} ]+' || true)
-        [ -n "$f" ] && cat "/etc/werlist99/$f" || echo "unknown feature: $2"
+        f=$(grep "^${2}:" "$conf" | grep -oP 'file: \K[^,} ]+' || true)
+        [ -n "$f" ] && cat "$(dirname "$conf")/$f" || echo "unknown feature: $2"
         ;;
     *) echo "usage: werlist99-features list|status <name>|read <name>" >&2; exit 1 ;;
 esac

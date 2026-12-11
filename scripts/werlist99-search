@@ -90,7 +90,7 @@ run_plugins() { # run_plugins <raw>
                    if [[ "$q" =~ ^[0-9.+\-*/%^()\s]+$ ]] && [[ "$q" =~ [0-9] ]]; then
                        calc "$q"
                    fi
-                   for d in /usr/share/applications; do
+                   for d in /usr/share/applications "$HOME/.local/share/applications" /var/lib/snapd/desktop/applications; do
                        [ -d "$d" ] || continue
                        grep -lE "Name=$q" "$d"/*.desktop 2>/dev/null | head -3 | while read -r f; do
                            printf 'app: %s -> %s\n' "$q" "$(grep -m1 '^Exec=' "$f" | sed 's/^Exec=//')"

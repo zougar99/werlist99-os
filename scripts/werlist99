@@ -26,6 +26,11 @@
 #   sandbox status|run|on|off                  App sandboxing
 #   touch status|tablet|keyboard               Touch & stylus support
 #   wallpaper-video set|pause|reset            Video wallpaper
+#   migrate detect|files|bookmarks|all         Windows Migration Assistant
+#   dnd    on|off|status|toggle                Do Not Disturb
+#   firewall home|public|strict|status|show    Firewall presets
+#   private [browser]|status                   Private browsing session
+#   battery status|limit|slow|apply            Battery care
 #   update                              full system update (+pre-update snapshot)
 #   snapshot create|list|restore|delete
 #   clean                               autoremove + journal vacuum + cache trim
@@ -43,31 +48,39 @@ VERSION="1.0 Atlas"
 CMD="${1:-}"
 shift || true
 
+# resolve sibling scripts next to this router (repo checkout or /usr/local/bin)
+BINDIR="$(cd "$(dirname "$0")" && pwd)"
+
 case "$CMD" in
-    layout)   exec /usr/local/bin/werlist99-layout "$@" ;;
-    mode)     exec /usr/local/bin/werlist99-mode "$@" ;;
-    bg)       exec /usr/local/bin/werlist99-bg "$@" ;;
-    passwd)   exec /usr/local/bin/werlist99-password "$@" ;;
-    format)   exec /usr/local/bin/werlist99-format "$@" ;;
-    settings) exec /usr/local/bin/werlist99-settings "$@" ;;
-    features) exec /usr/local/bin/werlist99-features "$@" ;;
-    focus)    exec /usr/local/bin/werlist99-focus "$@" ;;
-    child)    exec /usr/local/bin/werlist99-child "$@" ;;
-    night)    exec /usr/local/bin/werlist99-autonight "$@" ;;
-    screentime) exec /usr/local/bin/werlist99-screen-time "$@" ;;
-    clipboard)  exec /usr/local/bin/werlist99-clipboard "$@" ;;
-    bandwidth)  exec /usr/local/bin/werlist99-bandwidth "$@" ;;
-    vault)      exec /usr/local/bin/werlist99-vault "$@" ;;
-    privacy)    exec /usr/local/bin/werlist99-privacy "$@" ;;
-    ask|assistant) exec /usr/local/bin/werlist99-ask "$@" ;;
-    boot)       exec /usr/local/bin/werlist99-boot "$@" ;;
-    sandbox)    exec /usr/local/bin/werlist99-sandbox "$@" ;;
-    touch)      exec /usr/local/bin/werlist99-touch "$@" ;;
-    wallpaper-video|videowp) exec /usr/local/bin/werlist99-wallpaper-video "$@" ;;
-    bus)        exec /usr/local/bin/werlist99-bus "$@" ;;
+    layout)   exec "$BINDIR/werlist99-layout" "$@" ;;
+    mode)     exec "$BINDIR/werlist99-mode" "$@" ;;
+    bg)       exec "$BINDIR/werlist99-bg" "$@" ;;
+    passwd)   exec "$BINDIR/werlist99-password" "$@" ;;
+    format)   exec "$BINDIR/werlist99-format" "$@" ;;
+    settings) exec "$BINDIR/werlist99-settings" "$@" ;;
+    features) exec "$BINDIR/werlist99-features" "$@" ;;
+    focus)    exec "$BINDIR/werlist99-focus" "$@" ;;
+    child)    exec "$BINDIR/werlist99-child" "$@" ;;
+    night)    exec "$BINDIR/werlist99-autonight" "$@" ;;
+    screentime) exec "$BINDIR/werlist99-screen-time" "$@" ;;
+    clipboard)  exec "$BINDIR/werlist99-clipboard" "$@" ;;
+    bandwidth)  exec "$BINDIR/werlist99-bandwidth" "$@" ;;
+    vault)      exec "$BINDIR/werlist99-vault" "$@" ;;
+    privacy)    exec "$BINDIR/werlist99-privacy" "$@" ;;
+    ask|assistant) exec "$BINDIR/werlist99-ask" "$@" ;;
+    boot)       exec "$BINDIR/werlist99-boot" "$@" ;;
+    sandbox)    exec "$BINDIR/werlist99-sandbox" "$@" ;;
+    touch)      exec "$BINDIR/werlist99-touch" "$@" ;;
+    wallpaper-video|videowp) exec "$BINDIR/werlist99-wallpaper-video" "$@" ;;
+    migrate)    exec "$BINDIR/werlist99-migrate" "$@" ;;
+    dnd)        exec "$BINDIR/werlist99-dnd" "$@" ;;
+    firewall)   exec "$BINDIR/werlist99-firewall" "$@" ;;
+    private)    exec "$BINDIR/werlist99-private" "$@" ;;
+    battery)    exec "$BINDIR/werlist99-battery" "$@" ;;
+    bus)        exec "$BINDIR/werlist99-bus" "$@" ;;
 
     update)
-        /usr/local/bin/werlist99-snapshot "u-$(date +%Y%m%d)" || true
+        "$BINDIR/werlist99-snapshot" "u-$(date +%Y%m%d)" || true
         sudo apt-get update && sudo apt-get upgrade -y
         if command -v flatpak >/dev/null 2>&1; then flatpak update -y || true; fi
         echo "== Update complete"
@@ -76,7 +89,7 @@ case "$CMD" in
     snapshot)
         sub="${1:-create}"
         case "$sub" in
-            create)  exec /usr/local/bin/werlist99-snapshot "${2:-manual-$(date +%Y%m%d-%H%M)}" ;;
+            create)  exec "$BINDIR/werlist99-snapshot" "${2:-manual-$(date +%Y%m%d-%H%M)}" ;;
             list)    sudo snapper -c root list ;;
             restore) sudo snapper -c root rollback "${2:?usage: snapshot restore <num>}" ;;
             delete)  sudo snapper -c root delete "${2:?usage: snapshot delete <num>}" ;;
@@ -174,7 +187,7 @@ EOF
         echo "GPU:         $(lspci | grep -iE 'vga|3d' | head -1 | cut -d: -f3 | sed 's/^ //')"
         echo "Disk:        $(df -h / | awk 'NR==2{print $3 " / " $2}')"
         echo "Layout:      $(cat "$HOME/.config/werlist99/layout.current" 2>/dev/null || echo hybrid)"
-        echo "Gaming Mode: $(werlist99-mode gaming status 2>/dev/null)"
+        echo "Gaming Mode: $("$BINDIR/werlist99-mode" gaming status 2>/dev/null)"
         echo "Snapshots:   $(snapper -c root list --columns number 2>/dev/null | tail -n +3 | wc -l)"
         ;;
 
@@ -183,6 +196,6 @@ EOF
         ;;
 
     help|*)
-        grep '^#' "$0" | sed 's/^# \{0,1\}//' | sed -n '/^Usage:/,/^$/p'
+        grep '^#' "$0" | sed 's/^# \{0,1\}//' | sed -n '/^Usage:/,$p'
         ;;
 esac

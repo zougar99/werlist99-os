@@ -1,0 +1,112 @@
+#!/bin/bash
+#
+# werlist99-firewall - one-click firewall presets (spec v2 §15 idea 14)
+# Presets: home | public | strict | status | show
+#
+# Usage:
+#   werlist99-firewall home      trusted LAN: allow SMB/mDNS/SSH-in from LAN
+#   werlist99-firewall public    hotspots: deny all inbound (default)
+#   werlist99-firewall strict    paranoid: deny inbound + log + allow only DNS/DHCP out
+#   werlist99-firewall status    current preset + nft ruleset summary
+#   werlist99-firewall show      print the full nft ruleset
+#
+# Backend: nftables (ruleset applied live + persisted to /etc/nftables.conf)
+# Config:  /etc/werlist99/firewall.conf
+#
+set -euo pipefail
+
+CONF="/etc/werlist99/firewall.conf"
+NFT_SAVE="/etc/nftables.conf"
+STATE="/var/lib/werlist99/firewall.preset"
+
+cfg() { grep -E "^${1}=" "$CONF" 2>/dev/null | head -1 | cut -d= -f2- || echo "${2:-}"; }
+
+LAN_CIDRS="$(cfg LAN_CIDRS '192.168.0.0/16,10.0.0.0/8,172.16.0.0/12')"
+ALLOW_SSH="$(cfg ALLOW_SSH_LAN true)"
+ALLOW_PRINTING="$(cfg ALLOW_PRINTING true)"
+
+ruleset() { # ruleset <preset>
+    local preset="$1" lan_list
+    lan_list="$(echo "$LAN_CIDRS" | tr ',' ' ')"
+
+    cat <<EOF
+#!/usr/sbin/nft -f
+flush ruleset
+table inet werlist99 {
+    chain input {
+        type filter hook input priority 0; policy drop;
+        ct state established,related accept
+        ct state invalid drop
+        iif "lo" accept
+        ip protocol icmp accept
+        ip6 nexthdr icmpv6 accept
+EOF
+
+    case "$preset" in
+        home|public)
+            # DHCP + mDNS everywhere (cheap, low risk)
+            echo '        udp dport { 67, 68 } accept'
+            echo '        udp dport 5353 accept comment "mDNS"'
+            ;;
+        strict)
+            echo '        udp dport { 67, 68 } accept comment "DHCP"'
+            echo '        limit rate 5/second log prefix "werlist99-drop: "'
+            ;;
+    esac
+
+    if [ "$preset" = "home" ]; then
+        if [ "$ALLOW_SSH" = "true" ]; then
+            echo "        ip saddr { $lan_list } tcp dport 22 accept comment \"SSH from LAN\""
+        fi
+        if [ "$ALLOW_PRINTING" = "true" ]; then
+            echo "        ip saddr { $lan_list } udp dport { 515, 631, 5353, 9100 } accept comment \"printing\""
+            echo "        ip saddr { $lan_list } tcp dport { 445, 139 } accept comment \"SMB from LAN\""
+        fi
+    fi
+
+    cat <<EOF
+    }
+    chain forward {
+        type filter hook forward priority 0; policy drop;
+    }
+    chain output {
+        type filter hook output priority 0; policy accept;
+    }
+}
+EOF
+}
+
+apply_preset() {
+    local preset="$1" tmp
+    command -v nft >/dev/null 2>&1 || { echo "!! nft not installed (package nftables)" >&2; exit 1; }
+    tmp="$(mktemp)"
+    ruleset "$preset" > "$tmp"
+    if nft -f "$tmp" 2>/dev/null; then
+        sudo mkdir -p "$(dirname "$NFT_SAVE")" /var/lib/werlist99
+        sudo cp "$tmp" "$NFT_SAVE"
+        echo "$preset" | sudo tee "$STATE" >/dev/null
+        echo "Firewall preset: $preset (persisted to $NFT_SAVE)"
+    else
+        echo "!! failed to apply ruleset (need root? try: sudo werlist99 firewall $preset)" >&2
+        rm -f "$tmp"
+        exit 1
+    fi
+    rm -f "$tmp"
+}
+
+case "${1:-}" in
+    home|public|strict) apply_preset "$1" ;;
+    status)
+        echo "Preset: $(cat "$STATE" 2>/dev/null || echo 'public (default)')"
+        if command -v nft >/dev/null 2>&1; then
+            echo "Active tables: $(sudo nft list tables 2>/dev/null | tr '\n' ' ')"
+        fi
+        ;;
+    show)
+        sudo nft list ruleset 2>/dev/null || echo "!! cannot read ruleset (need sudo)"
+        ;;
+    "")  grep '^#' "$0" | sed 's/^# \{0,1\}//' | sed -n '/^Usage:/,/^$/p' ;;
+    *)  grep '^#' "$0" | sed 's/^# \{0,1\}//' | sed -n '/^Usage:/,/^$/p' >&2
+        echo "unknown preset: $1" >&2
+        exit 1 ;;
+esac

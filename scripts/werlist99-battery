@@ -1,0 +1,94 @@
+#!/bin/bash
+#
+# werlist99-battery - battery care (spec v2 §15 idea 6)
+# Charge limits + slow night charging to protect battery health.
+#
+# Usage:
+#   werlist99-battery status              battery health + current limits
+#   werlist99-battery limit <pct>         set charge limit (80/90/100)
+#   werlist99-battery slow on|off         slow-charge at night
+#   werlist99-battery apply               re-apply configured limits (boot hook)
+#
+# Config: /etc/werlist99/battery-care.conf
+# Requires: kernel charge_control_end_threshold support (ThinkPad/ASUS/etc.)
+#
+set -euo pipefail
+
+CONF="/etc/werlist99/battery-care.conf"
+
+cfg() { grep -E "^${1}=" "$CONF" 2>/dev/null | head -1 | cut -d= -f2- || echo "${2:-}"; }
+
+CHARGE_LIMIT="$(cfg CHARGE_LIMIT 80)"
+SLOW_NIGHT="$(cfg SLOW_NIGHT true)"
+
+batteries() { ls -d /sys/class/power_supply/BAT* 2>/dev/null || true; }
+
+status() {
+    local bat cap lim
+    for bat in $(batteries); do
+        cap="$(cat "$bat/capacity" 2>/dev/null || echo '?')"
+        echo "Battery: $(basename "$bat")  charge=${cap}%"
+        if [ -f "$bat/charge_control_end_threshold" ]; then
+            lim="$(cat "$bat/charge_control_end_threshold" 2>/dev/null || echo '?')"
+            echo "  charge limit: ${lim}% (hardware)"
+        else
+            echo "  charge limit: not supported by this battery/kernel"
+        fi
+        if [ -f "$bat/energy_full" ] && [ -f "$bat/energy_full_design" ]; then
+            local full design health
+            full="$(cat "$bat/energy_full")"
+            design="$(cat "$bat/energy_full_design")"
+            health=$(( full * 100 / (design > 0 ? design : 1) ))
+            echo "  health: ${health}% of design capacity"
+        fi
+    done
+    [ -n "$(batteries)" ] || echo "no battery detected (desktop?)"
+    echo "Slow night charge: $SLOW_NIGHT"
+}
+
+set_limit() {
+    local pct="$1" bat ok=0
+    case "$pct" in
+        ''|*[!0-9]*) echo "usage: limit <pct 50-100>" >&2; exit 1 ;;
+    esac
+    [ "$pct" -ge 50 ] && [ "$pct" -le 100 ] || { echo "!! limit must be 50-100" >&2; exit 1; }
+    for bat in $(batteries); do
+        if [ -f "$bat/charge_control_end_threshold" ]; then
+            if echo "$pct" | sudo tee "$bat/charge_control_end_threshold" >/dev/null 2>&1; then
+                echo "charge limit: ${pct}% ($(basename "$bat"))"
+                ok=1
+            else
+                echo "!! cannot write charge limit (need sudo?)" >&2
+            fi
+        fi
+    done
+    [ "$ok" = "1" ] || { echo "!! charge thresholds not supported on this hardware" >&2; exit 1; }
+    sudo sed -i "s/^CHARGE_LIMIT=.*/CHARGE_LIMIT=$pct/" "$CONF" 2>/dev/null || true
+}
+
+slow_night() {
+    case "${1:-}" in
+        on|off)
+            sudo sed -i "s/^SLOW_NIGHT=.*/SLOW_NIGHT=$([ "$1" = on ] && echo true || echo false)/" "$CONF" 2>/dev/null || true
+            echo "Slow night charge: $1"
+            ;;
+        *) echo "usage: slow on|off" >&2; exit 1 ;;
+    esac
+}
+
+apply() {
+    local bat
+    for bat in $(batteries); do
+        [ -f "$bat/charge_control_end_threshold" ] || continue
+        echo "$CHARGE_LIMIT" | sudo tee "$bat/charge_control_end_threshold" >/dev/null 2>&1 \
+            && echo "applied charge limit ${CHARGE_LIMIT}% ($(basename "$bat"))"
+    done
+}
+
+case "${1:-}" in
+    status) status ;;
+    limit)  set_limit "${2:-}" ;;
+    slow)   slow_night "${2:-}" ;;
+    apply)  apply ;;
+    *)  grep '^#' "$0" | sed 's/^# \{0,1\}//' | sed -n '/^Usage:/,/^$/p' ;;
+esac

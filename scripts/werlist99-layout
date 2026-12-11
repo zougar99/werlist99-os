@@ -10,7 +10,7 @@
 
 set -euo pipefail
 
-LAYOUTS="/etc/werlist99/layouts.json"
+LAYOUTS="${WERLIST99_LAYOUTS:-/etc/werlist99/layouts.json}"
 STATE="${XDG_CONFIG_HOME:-$HOME/.config}/werlist99/layout.current"
 WAYBAR_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/waybar"
 
@@ -41,7 +41,11 @@ EOF
 
     set)
         name="${2:-}"
-        if ! [[ " ${VALID[*]} " =~ " $name " ]]; then
+        valid=0
+        for v in "${VALID[@]}"; do
+            [ "$v" = "$name" ] && { valid=1; break; }
+        done
+        if [ "$valid" != "1" ]; then
             echo "Unknown layout: $name" >&2
             echo "Valid: ${VALID[*]}" >&2
             exit 1

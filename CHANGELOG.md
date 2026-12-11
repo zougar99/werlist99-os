@@ -1,5 +1,56 @@
 # Werlist99 OS Changelog
 
+## [Unreleased] - V3.2 (analysis pass: tests + 5 spec features + bug fixes)
+
+### Added — 5 spec'd features (§15 ideas + §3.3)
+- `werlist99-migrate` — Windows Migration Assistant: detect NTFS partitions,
+  copy Documents/Pictures/Downloads/Desktop/Music/Videos (rsync or cp,
+  skip patterns from `migration.conf`), convert Chrome/Edge bookmarks to a
+  Firefox-importable HTML file.
+- `werlist99-dnd` — Do Not Disturb: pause mako/dunst/swaync, mute default
+  sink, optional auto-off (`systemd-run` one-shot), `dnd.conf`.
+- `werlist99-firewall` — nftables presets home/public/strict with LAN CIDR
+  handling, persisted to `/etc/nftables.conf`, `firewall.conf`.
+- `werlist99-private` — memory-only private browsing session (Firefox
+  tmpfs-backed profile / chromium / falkon), `private-browsing.conf`.
+- `werlist99-battery` — battery care: charge limit (charge_control_end_threshold),
+  health report, slow night charge, `battery-care.conf`.
+- All wired: router routes, help header, chroot hook install list, CI script
+  inventory (39 → 44).
+
+### Added — unit test suite
+- `tests/unit/run-tests.sh` — 47 assertions covering the router, settings
+  store precedence (defaults/system/user), layout presets, smart-search
+  plugins (incl. calculator sandbox rejection), feature registry parsing,
+  dnd lifecycle, firewall/private/battery/migrate CLI contracts. No root
+  needed; new CI job `unit-tests`.
+- Router now resolves sibling scripts relative to itself (repo checkouts work
+  without install); `WERLIST99_SETTINGS_*`, `WERLIST99_LAYOUTS`,
+  `WERLIST99_FEATURES_CONF` env overrides for testability.
+
+### Fixed
+- `werlist99 help` printed only the Usage line (sed range stopped at the
+  first blank line) — now shows the full command list.
+- `werlist99-features read <name>` captured a trailing comma in the config
+  filename (`cat vault.conf,` failed for every feature).
+- `werlist99-child` suspend loop: duplicate `mpv` case pattern shadowed the
+  later alternative (SC2221/2222); unquoted `basename $(dirname ...)`; the
+  whitelist match used a fragile quoted `=~`.
+- `werlist99-mode` never applied `nice_priority` (now renices game
+  processes on gaming-on) and contained dead code.
+- `werlist99-boot` defined a `grub-editenv` helper but called the literal
+  3 times; now routed through `grubenv()`.
+- `werlist99-appmenu` reported `labwc` comm as the focused "app"; now probes
+  lswt → swaymsg → xdotool with graceful fallback.
+- `werlist99-search` app discovery scanned only `/usr/share/applications`;
+  now includes `~/.local/share/applications` + snap dir.
+- All 41 tracked scripts were non-executable in git (100644 → 100755).
+- shellcheck warning-level clean across the whole suite.
+
+### Docs
+- `docs/ROADMAP.md` — full project analysis + prioritized roadmap.
+- `docs/de-branding.md`, `docs/performance.md` (deliverables §14.1).
+
 ## [Unreleased] - V3.1 (15 features fully implemented)
 
 ### Added — Settings App D-Bus backend (spec §7.3)

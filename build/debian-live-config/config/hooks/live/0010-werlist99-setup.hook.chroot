@@ -27,6 +27,8 @@ for s in werlist99 \
          werlist99-boot werlist99-sandbox \
          werlist99-touch werlist99-wallpaper-video \
          werlist99-bus werlist99-update werlist99-update-check \
+         werlist99-migrate werlist99-dnd werlist99-firewall \
+         werlist99-private werlist99-battery \
          werlist99-session werlist99-greetd-setup; do
     if [ -f "/usr/src/werlist99-scripts/$s" ]; then
         cp "/usr/src/werlist99-scripts/$s" /usr/local/bin/

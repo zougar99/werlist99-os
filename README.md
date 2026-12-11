@@ -39,7 +39,7 @@ werlist99-os/
 │       └── config/includes.chroot/
 │           └── etc/werlist99/  # features.conf + 15 feature configs
 ├── configs/                    # labwc, waybar, calamares, foot, grub, snapper
-├── scripts/                    # werlist99 CLI suite (39 scripts)
+├── scripts/                    # werlist99 CLI suite (46 scripts)
 │   └── werlist99               # main router → sub-scripts
 ├── packages/                   # custom .deb (settings app, metapackages)
 ├── themes/                     # GTK/Qt/icons/plymouth
@@ -66,6 +66,11 @@ werlist99 child   on|off|status
 werlist99 night   on|off|status|apply
 werlist99 clipboard list|search|clear
 werlist99 vault   init|run|status
+werlist99 migrate detect|files|bookmarks|all    # Windows migration
+werlist99 dnd     on|off|status|toggle          # Do Not Disturb
+werlist99 firewall home|public|strict|status    # firewall presets
+werlist99 private [browser]|status              # private browsing session
+werlist99 battery status|limit|slow|apply       # battery care
 ```
 
 ## البناء / Build
@@ -85,6 +90,7 @@ cd build/debian-live-config
 `build.sh` يولد checksums (sha256/md5) ويقدم اختبار QEMU تلقائياً.
 
 ```bash
+./tests/unit/run-tests.sh       # CLI unit tests (47 checks, no root)
 ./tests/qemu-test.sh ../iso/werlist99-desktop-1.0-<date>-amd64.iso
 ```
 
@@ -95,12 +101,15 @@ cd build/debian-live-config
 
 ## الوثائق / Docs
 
+- [Analysis & Roadmap](docs/ROADMAP.md)
 - [Installation](docs/installation.md)
 - [Layout presets](docs/layout-presets.md)
 - [Gaming Mode](docs/gaming-mode.md)
 - [Format Mode](docs/format-mode.md)
 - [Passwords](docs/passwords.md)
 - [Settings reference](docs/settings-reference.md)
+- [De-branding](docs/de-branding.md)
+- [Performance](docs/performance.md)
 - [15 Extra Features catalog](docs/features-15.md)
 
 ## الترخيص / License

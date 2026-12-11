@@ -8,7 +8,7 @@
 #
 set -euo pipefail
 
-kdc() { command -v kdeconnect-cli >/dev/null 2>&1 || { echo "!! kdeconnect-cli not installed (package kdeconnect)" >&2; exit 1; }; h=0; }
+kdc() { command -v kdeconnect-cli >/dev/null 2>&1 || { echo "!! kdeconnect-cli not installed (package kdeconnect)" >&2; exit 1; }; }
 
 first_device() { # <cmd...> run kdeconnect-cli on the first reachable device
     kdc

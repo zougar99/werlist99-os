@@ -88,6 +88,8 @@ jobs:
                    werlist99-phone werlist99-search \
                    werlist99-privacy werlist99-ask werlist99-boot \
                    werlist99-sandbox werlist99-touch werlist99-wallpaper-video \
+                   werlist99-migrate werlist99-dnd werlist99-firewall \
+                   werlist99-private werlist99-battery \
                    werlist99-bus werlist99-update werlist99-update-check; do
             test -f "scripts/$s" || { echo "missing scripts/$s"; exit 1; }
           done
@@ -105,6 +107,14 @@ jobs:
           assert os.path.exists('build/debian-live-config/config/includes.chroot/usr/share/werlist99/settings.defaults')
           print('feature registry OK')
           EOF
+
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: CLI unit tests (no root)
+        run: bash tests/unit/run-tests.sh
 
   build-demo:
     runs-on: ubuntu-latest
