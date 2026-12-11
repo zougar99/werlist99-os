@@ -1,5 +1,38 @@
 # Werlist99 OS Changelog
 
+## [Unreleased] - V4.0 (Arch Linux base — open source pivot)
+
+### Changed — base system: Debian 12 → **Arch Linux**
+- New ISO build system `build/archiso/` (archiso `mkarchiso`): `build.sh`
+  (same UX: `desktop|core|technician|clean`), `profiledef.sh`, `pacman.conf.in`
+  (core/extra/multilib + local `[werlist99]` repo), `packages.base` +
+  `editions/werlist99-{desktop,core,technician}.pkgs` (translated pacman
+  package lists — single source of truth).
+- System overlay moved `build/debian-live-config/config/includes.chroot` →
+  `build/archiso/airootfs` (apt/dpkg/loadlin bits removed; hostname/locale/
+  vconsole/greetd added; live-user configs merged into `/etc/skel`).
+- Packaging: `packages/*/debian/` → **PKGBUILDs** (makepkg): `werlist99-base`
+  (46 scripts → /usr/local/bin, /etc/werlist99, declarative systemd
+  enablement via `*.wants/` symlinks, plymouth/mkinitcpio/grub/firefox
+  conffiles, calamares branding), edition metapackages whose `depends` are
+  generated from the `.pkgs` lists, `werlist99-settings` (qmake6 build).
+- CLI suite ported to pacman: `werlist99 update|clean|doctor`,
+  `werlist99-update` (`*.pkg.tar.zst` via `pacman -U`, `vercmp`),
+  `werlist99-repo-build` (`repo-add` pacman repo, /etc/pacman.conf
+  registration), `werlist99-format` (`wheel` group, `pacman -Sc`).
+- Live session: `werlist99-greetd-setup` detects archiso (`/run/archiso`),
+  creates the `user` live account + passwordless sudo at first boot.
+- Tests/CI updated to the new layout; new checks: `.pkgs` lists carry the
+  werlist99 metapackage, PKGBUILD/build.sh/profiledef.sh parse (`bash -n`);
+  build-demo job now uses `archlinux:base-devel` + mkarchiso.
+- Docs: `docs/arch-base.md` (supersedes spec §2), README rebranded to the
+  Arch base; ROADMAP updated.
+
+### Notes
+- The old Debian live-build tree remains available in git history
+  (commit `9405219` and earlier).
+- Project stays 100% open source (GPL-3.0) and branded Werlist99.
+
 ## [Unreleased] - V3.2 (analysis pass: tests + 5 spec features + bug fixes)
 
 ### Added — 5 spec'd features (§15 ideas + §3.3)

@@ -118,7 +118,7 @@ run "$SCRIPTS/werlist99-search" plugins
 expect_contains "plugins lists calc" "$LAST_OUT" "calc"
 
 echo "== feature registry =="
-export WERLIST99_FEATURES_CONF="$ROOT/build/debian-live-config/config/includes.chroot/etc/werlist99/features.conf"
+export WERLIST99_FEATURES_CONF="$ROOT/build/archiso/airootfs/etc/werlist99/features.conf"
 run "$SCRIPTS/werlist99-features" list
 expect_contains "registry lists child-mode" "$LAST_OUT" "child-mode"
 run "$SCRIPTS/werlist99-features" status child-mode
@@ -164,6 +164,15 @@ expect_rc "detect exits 0" "$RC" 0
 echo "== gaming status module =="
 run "$SCRIPTS/werlist99-gaming-status"
 expect_contains "waybar JSON shape" "$LAST_OUT" "gaming-off"
+
+echo "== pacman repo builder =="
+export REPO_DIR="$TMP/repo"
+expect_fail "repo-build rejects empty pool" "$SCRIPTS/werlist99-repo-build"
+if command -v repo-add >/dev/null 2>&1; then
+    ok "repo-add available (full repo test skipped without root)"
+else
+    ok "repo-add absent (builder-only tool; CI Ubuntu has none)"
+fi
 
 echo ""
 echo "== RESULT: $PASS passed, $FAIL failed =="

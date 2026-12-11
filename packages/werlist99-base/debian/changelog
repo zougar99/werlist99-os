@@ -1,5 +1,0 @@
-werlist99-base (1.0) unstable; urgency=medium
-
-  * Base system metapackage (memory management, snapshots, firewall, audio).
-
- -- zougar99 <zougar99@gmail.com>  Sun, 13 Sep 2026 00:00:00 +0000

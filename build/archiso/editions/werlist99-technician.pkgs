@@ -1,0 +1,66 @@
+# Werlist99 OS - TECHNICIAN edition package list (Arch Linux / pacman)
+# Live USB repair toolkit. https://github.com/zougar99/werlist99-os
+
+# ---------- Session (minimal) ----------
+openbox
+tint2
+xorg-server
+xorg-xinit
+feh
+dunst
+lxpolkit
+gvfs
+
+# ---------- Filesystems / recovery ----------
+btrfs-progs
+snapper
+f2fs-tools
+xfsprogs
+e2fsprogs
+ntfs-3g
+exfatprogs
+dosfstools
+testdisk
+parted
+gptfdisk
+fsarchiver
+gddrescue
+pv
+
+# ---------- Imaging ----------
+imagemagick
+
+# ---------- Boot repair ----------
+grub
+os-prober
+efibootmgr
+
+# ---------- Network ----------
+networkmanager
+openssh
+curl
+wget
+
+# ---------- Hardware / benchmark ----------
+inxi
+hwinfo
+lshw
+smartmontools
+hdparm
+fio
+sysbench
+stress
+htop
+mc
+vim
+
+# ---------- Installer ----------
+calamares
+qt6-declarative
+qt6-svg
+
+# ---------- Fonts ----------
+noto-fonts
+
+# ---------- Werlist99 ----------
+werlist99-technician

@@ -5,7 +5,7 @@ features behind a scaffolding: configs (`/etc/werlist99/*.conf`), systemd
 units, and a CLI per feature. All are now fully implemented (status
 `implemented`) and opt-in — disabled by default unless stated.
 
-Registry of record: `build/debian-live-config/config/includes.chroot/etc/werlist99/features.conf`
+Registry of record: `build/archiso/airootfs/etc/werlist99/features.conf`
 Runtime view: `werlist99 features list|status|read`
 
 | # | Feature | Status | Backend | Config | Script |

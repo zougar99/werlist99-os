@@ -11,9 +11,9 @@
 
 | Area | State | Notes |
 |------|-------|-------|
-| Spec (V2) | ✅ Strong | 2 parts, ~960 lines: identity → performance budgets → 15 features |
+| Spec (V2) | ✅ Strong | 2 parts, ~960 lines; §2 superseded by docs/arch-base.md (Arch) |
 | CLI suite | ✅ Strong | 45 scripts + router, all shellcheck-clean at warning level |
-| Live-build | ✅ Wired | 3 editions (desktop/core/technician), chroot hooks, greetd, Plymouth |
+| ISO build (archiso) | ✅ Wired | 3 editions (desktop/core/technician), PKGBUILDs + local repo, greetd, Plymouth |
 | Installer | ✅ Wired | Calamares with full Werlist99 branding |
 | Settings app | ⚠️ Scaffold | Qt6/QML, 16 pages + D-Bus backend (`werlist99-bus`); pages thin |
 | Tests | ✅ Growing | 47 unit tests + QEMU smoke + resource budgets + CI (lint/config/unit) |
@@ -52,6 +52,24 @@
 | Combo snapping helpers (quarters) completeness | §15 | Low |
 
 ---
+
+## 1b. Base switch: Arch Linux (2026-12-11, this pass)
+
+The whole system is being **rebuilt on Arch Linux** (open source, GPL-3.0,
+branded Werlist99):
+
+- `build/archiso/` replaces `build/debian-live-config/` (archiso/mkarchiso,
+  `profiledef.sh`, `pacman.conf.in` with a local `[werlist99]` repo).
+- Edition package lists translated to pacman names (`build/archiso/editions/*.pkgs`)
+  — single source of truth; metapackage PKGBUILDs generate `depends` from them.
+- `packages/*/debian/` → `packages/*/PKGBUILD` (makepkg): `werlist99-base`
+  (CLI suite + /etc/werlist99 + systemd enablement + branding), edition
+  metapackages, `werlist99-settings` (Qt6).
+- All apt/dpkg usage in the CLI suite ported to pacman (`update`, `clean`,
+  `doctor`, `werlist99-update`, `werlist99-repo-build`, `werlist99-format`).
+- Live session: archiso has no default user; `werlist99-greetd-setup` now
+  detects `/run/archiso` and creates the live user at first boot.
+- Docs: `docs/arch-base.md` supersedes spec §2.
 
 ## 2. Done in this pass (2026-12-11)
 
@@ -104,6 +122,15 @@
     signed ISO (`build.sh sign`), CHANGELOG → release notes.
 
 ---
+
+## 3b. Arch-specific next steps
+
+1. First full `mkarchiso` build + QEMU boot test on an Arch host (budgets:
+   boot ≤ 20s, idle RAM ≤ 500MB).
+2. Optional AUR layer: `yay` bootstrap script + `grub-btrfs`, `rofi-wayland`,
+   `ananicy-cpp` (see docs/arch-base.md).
+3. `pacman` hook: auto `werlist99-debrand` post-transaction.
+4. GitHub Actions: archiso container build workflow (manual `[build]` trigger).
 
 ## 4. Working agreements
 

@@ -1,7 +1,7 @@
 # Werlist99 OS
 
-**Werlist99 OS** — نظام تشغيل شخصي مبني على **Debian 12 (Bookworm) Stable**،
-خفيف، سريع، بدون تتبع (0% telemetry).
+**Werlist99 OS** — نظام تشغيل شخصي مبني على **Arch Linux**،
+خفيف، سريع، بدون تتبع (0% telemetry)، مفتوح المصدر بالكامل (GPL-3.0).
 
 WeW_السير هنا...
 
@@ -20,6 +20,7 @@ WeW_السير هنا...
 | De-branding كامل | No Linux/Tux branding visible |
 | تحكم بتطبيقات الخلفية | Background apps control (auto/manual) |
 | Wayland + X11 fallback | labwc (Wayland) + Openbox (X11) |
+| Arch Linux base | rolling, pacman, archiso, PKGBUILD |
 
 ## Editions
 
@@ -34,18 +35,20 @@ WeW_السير هنا...
 ```
 werlist99-os/
 ├── build/
-│   └── debian-live-config/     # live-build config + build.sh
-│       ├── editions/           # Desktop/Core/Technician package lists
-│       └── config/includes.chroot/
-│           └── etc/werlist99/  # features.conf + 15 feature configs
+│   └── archiso/                # Arch Linux ISO build (archiso/mkarchiso)
+│       ├── build.sh            # ./build.sh [desktop|core|technician|clean]
+│       ├── profiledef.sh       # archiso profile
+│       ├── pacman.conf.in      # core/extra/multilib + [werlist99] repo
+│       ├── editions/           # Desktop/Core/Technician package lists (pacman)
+│       └── airootfs/           # /etc/werlist99 + systemd + skel + branding
 ├── configs/                    # labwc, waybar, calamares, foot, grub, snapper
 ├── scripts/                    # werlist99 CLI suite (46 scripts)
 │   └── werlist99               # main router → sub-scripts
-├── packages/                   # custom .deb (settings app, metapackages)
+├── packages/                   # PKGBUILDs (base, metapackages, settings app)
 ├── themes/                     # GTK/Qt/icons/plymouth
 ├── artwork/                    # logo master + make-branding.sh
-├── docs/                       # spec-v2-part1/2 + guides + features-15
-└── tests/                      # QEMU + resource budget tests
+├── docs/                       # arch-base + spec-v2 + guides + features-15
+└── tests/                      # unit + QEMU + resource budget tests
 ```
 
 ## CLI Quick Reference
@@ -76,14 +79,15 @@ werlist99 battery status|limit|slow|apply       # battery care
 ## البناء / Build
 
 ```bash
-cd build/debian-live-config
+cd build/archiso
 ./build.sh            # Desktop
 ./build.sh core       # Core (old hardware)
 ./build.sh technician # Repair live USB
 ./build.sh clean      # clean artifacts
 ```
 
-يتطلب Debian 12 مع `live-build`, `debootstrap`, `squashfs-tools`, `xorriso`.
+يتطلب Arch Linux مع `archiso`, `makepkg`, `squashfs-tools`, `xorriso`.
+البناء يستعمل **PKGBUILD** + مستودع محلي (`repo-add`) ثم `mkarchiso`.
 
 ## الاختبار / Test
 
@@ -102,6 +106,7 @@ cd build/debian-live-config
 ## الوثائق / Docs
 
 - [Analysis & Roadmap](docs/ROADMAP.md)
+- [Base system (Arch Linux)](docs/arch-base.md)
 - [Installation](docs/installation.md)
 - [Layout presets](docs/layout-presets.md)
 - [Gaming Mode](docs/gaming-mode.md)

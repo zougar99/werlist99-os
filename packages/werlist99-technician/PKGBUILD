@@ -1,0 +1,33 @@
+# Maintainer: Werlist99 Project <https://github.com/zougar99/werlist99-os>
+# Technician edition metapackage. depends are generated from the archiso
+# edition list (source of truth: build/archiso/editions/werlist99-technician.pkgs).
+pkgname=werlist99-technician
+pkgver=1.0
+pkgrel=1
+pkgdesc="Werlist99 OS Technician edition — live USB repair toolkit"
+arch=('any')
+url="https://github.com/zougar99/werlist99-os"
+license=('GPL-3.0-only')
+depends=('werlist99-base')
+source=()
+sha256sums=()
+
+_list="$startdir/../../build/archiso/editions/werlist99-technician.pkgs"
+if [ -f "$_list" ]; then
+    _extra=()
+    while read -r _p; do
+        case "$_p" in ''|'#'*) continue ;; esac
+        [ "$_p" = "werlist99-base" ] && continue
+        [ "$_p" = "$pkgname" ] && continue
+        _extra+=("$_p")
+    done < "$_list"
+    depends+=("${_extra[@]}")
+fi
+
+package() {
+    install -Dm644 /dev/stdin "$pkgdir/usr/share/doc/$pkgname/README" <<EOF
+Werlist99 OS Technician edition metapackage ${pkgver}
+This package pulls the full Technician edition dependency set.
+https://github.com/zougar99/werlist99-os — GPL-3.0
+EOF
+}

@@ -20,9 +20,9 @@ jobs:
           find scripts -maxdepth 1 -type f ! -name 'werlist99-bus' -print0 | \
             xargs -0 shellcheck -x -S error -e SC1090,SC1091
           shellcheck -x -S error -e SC1090,SC1091 \
-            build/debian-live-config/config/hooks/live/*.chroot \
-            tests/*.sh \
-            build/debian-live-config/build.sh
+            build/archiso/build.sh \
+            build/archiso/airootfs/usr/local/bin/* \
+            tests/*.sh tests/unit/*.sh
 
   validate-configs:
     runs-on: ubuntu-latest
@@ -47,16 +47,26 @@ jobs:
       - name: Validate Calamares
         run: |
           grep -q 'componentName: werlist99' \
-            build/debian-live-config/config/includes.chroot/etc/calamares/branding/werlist99/branding.desc
+            build/archiso/airootfs/etc/calamares/branding/werlist99/branding.desc
           grep -q 'branding: werlist99' \
-            build/debian-live-config/config/includes.chroot/etc/calamares/settings.conf
+            build/archiso/airootfs/etc/calamares/settings.conf
 
-      - name: Package lists present (3 editions)
+      - name: Package lists present (3 editions, Arch/pacman)
         run: |
           for e in desktop core technician; do
-            test -f "build/debian-live-config/editions/werlist99-${e}.list.chroot" \
+            test -f "build/archiso/editions/werlist99-${e}.pkgs" \
               || { echo "missing $e list"; exit 1; }
+            grep -q '^werlist99-' "build/archiso/editions/werlist99-${e}.pkgs" \
+              || { echo "$e list has no werlist99 metapackage"; exit 1; }
           done
+
+      - name: PKGBUILDs parse (bash -n)
+        run: |
+          for p in packages/*/PKGBUILD; do
+            bash -n "$p" || { echo "bad syntax: $p"; exit 1; }
+          done
+          bash -n build/archiso/build.sh
+          bash -n build/archiso/profiledef.sh
 
       - name: QML <-> qrc consistency
         run: |
@@ -98,13 +108,13 @@ jobs:
         run: |
           python3 - <<'EOF'
           import os, re
-          reg = open('build/debian-live-config/config/includes.chroot/etc/werlist99/features.conf').read()
-          base = 'build/debian-live-config/config/includes.chroot/etc/werlist99'
+          reg = open('build/archiso/airootfs/etc/werlist99/features.conf').read()
+          base = 'build/archiso/airootfs/etc/werlist99'
           for m in re.findall(r'file:\s*([\w.-]+)', reg):
               assert os.path.exists(os.path.join(base, m)), f"missing {m}"
           for m in re.findall(r'script:\s*([\w-]+)', reg):
               assert os.path.exists(f'scripts/{m}'), f"missing scripts/{m}"
-          assert os.path.exists('build/debian-live-config/config/includes.chroot/usr/share/werlist99/settings.defaults')
+          assert os.path.exists('build/archiso/airootfs/usr/share/werlist99/settings.defaults')
           print('feature registry OK')
           EOF
 
@@ -121,11 +131,12 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build]')
     steps:
       - uses: actions/checkout@v4
-      - name: Run live-build in container
+      - name: Run archiso build in Arch container
         run: |
-          docker run --privileged -v "$PWD":/work -w /work/build/debian-live-config \
-            debian:trixie bash -c "
-              apt-get update && apt-get install -y sudo live-build debootstrap squashfs-tools xorriso
+          docker run --privileged -v "$PWD":/work -w /work/build/archiso \
+            archlinux:base-devel bash -c "
+              pacman -Sy --noconfirm --needed archiso squashfs-tools xorriso git sudo
+              useradd -m builder
               bash './build.sh' desktop
             "
       - name: Upload ISO artifact

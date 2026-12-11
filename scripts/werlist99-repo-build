@@ -1,74 +1,63 @@
 #!/bin/bash
 #
-# werlist99-repo-build - rebuild local APT repository
-# /var/werlist99/repo  (deb file:// repo for werlist99 packages)
+# werlist99-repo-build - rebuild the local pacman repository
+# /var/werlist99/repo  (pacman file:// repo for werlist99 packages)
 #
-# Usage: werlist99-repo-build   (drop fresh .deb into $POOL_DIR first)
+# Usage: werlist99-repo-build   (drop fresh .pkg.tar.zst into $POOL_DIR first)
+#
+# Arch Linux: uses repo-add. Register the repo in /etc/pacman.conf:
+#   [werlist99]
+#   SigLevel = Optional TrustAll
+#   Server = file:///var/werlist99/repo
 #
 
 set -euo pipefail
 
 REPO_DIR="${REPO_DIR:-/var/werlist99/repo}"
-COMPONENT="main"
-DIST="trixie"
-ARCH="amd64"
 POOL_DIR="$REPO_DIR/pool"
-DIST_DIR="$REPO_DIR/dists/$DIST"
-BIN_DIR="$DIST_DIR/$COMPONENT/binary-$ARCH"
+DB="$REPO_DIR/werlist99.db.tar.gz"
 GPG_KEY="${GPG_KEY:-}"
+PACMAN_CONF="${PACMAN_CONF:-/etc/pacman.conf}"
 
-mkdir -p "$POOL_DIR" "$BIN_DIR"
+mkdir -p "$POOL_DIR"
 
-echo "==> Scanning packages into $BIN_DIR/Packages"
-dpkg-scanpackages "$POOL_DIR" /dev/null > "$BIN_DIR/Packages" 2>/dev/null
-gzip -9cf "$BIN_DIR/Packages" > "$BIN_DIR/Packages.gz"
-xz -c "$BIN_DIR/Packages" > "$BIN_DIR/Packages.xz" 2>/dev/null || true
+echo "==> Collecting packages into $POOL_DIR"
+find "$REPO_DIR" -maxdepth 1 -name '*.pkg.tar.*' -exec mv -f {} "$POOL_DIR/" \; 2>/dev/null || true
 
-echo "==> Writing Release"
-cat > "$DIST_DIR/Release" <<EOF
-Origin: Werlist99
-Label: Werlist99 Repository
-Suite: stable
-Codename: $DIST
-Version: 1.0
-Architectures: $ARCH
-Components: $COMPONENT
-Date: $(date -Ru)
-EOF
+PACKAGES=("$POOL_DIR"/*.pkg.tar.zst "$POOL_DIR"/*.pkg.tar.xz)
+PACKAGES=("${PACKAGES[@]/*/}")
+if [ "${#PACKAGES[@]}" -eq 0 ]; then
+    echo "!! no packages found in $POOL_DIR" >&2
+    exit 1
+fi
 
-# generate hashes (SHA256 required by some tools)
-{
-  echo "SHA256:"
-  for f in "$REPO_DIR/dists/$DIST/Release" "$BIN_DIR/Packages" "$BIN_DIR/Packages.gz"; do
-    [ -f "$f" ] || continue
-    rel=${f#"$REPO_DIR/dists/$DIST/"}
-    echo " $(sha256sum "$f" | cut -d' ' -f1) $rel"
-  done
-} >> "$DIST_DIR/Release"
+echo "==> Building repo database ($DB)"
+repo-add --verify --remove "$DB" "${PACKAGES[@]}"
 
 if [ -n "$GPG_KEY" ]; then
-    echo "==> Signing with key $GPG_KEY"
-    gpg --default-key "$GPG_KEY" --yes -abs \
-        -o "$DIST_DIR/Release.gpg" "$DIST_DIR/Release"
-    gpg --default-key "$GPG_KEY" --yes --clearsign \
-        -o "$DIST_DIR/InRelease" "$DIST_DIR/Release"
-    gpg --output /usr/share/keyrings/werlist99-archive-keyring.gpg --export "$GPG_KEY"
+    echo "==> Signing repo database with key $GPG_KEY"
+    gpg --default-key "$GPG_KEY" --yes --detach-sign --output "${DB}.sig" "$DB" 2>/dev/null || true
+    gpg --output /usr/share/pacman/keyrings/werlist99.gpg --export "$GPG_KEY" 2>/dev/null || true
 else
     echo "!! GPG_KEY not set; repository unsigned."
     echo "   Set GPG_KEY=<key-id> to sign and install the keyring."
 fi
 
-# register the repo in apt (written at first boot; keeps the live image free
-# of a dead file:// source while live-build's own apt steps still run)
-SOURCE_LIST=/etc/apt/sources.list.d/werlist99.list
-mkdir -p "$(dirname "$SOURCE_LIST")"
-if [ -n "$GPG_KEY" ]; then
-    echo "deb [signed-by=/usr/share/keyrings/werlist99-archive-keyring.gpg] file://${REPO_DIR} ${DIST} ${COMPONENT}" > "$SOURCE_LIST"
+# register the repo in pacman.conf (idempotent)
+if ! grep -q '^\[werlist99\]' "$PACMAN_CONF"; then
+    echo "==> Registering [werlist99] repo in $PACMAN_CONF"
+    cat >> "$PACMAN_CONF" <<EOF
+
+# Werlist99 local package repository
+[werlist99]
+SigLevel = Optional TrustAll
+Server = file://${REPO_DIR}
+EOF
 else
-    echo "deb [trusted=yes] file://${REPO_DIR} ${DIST} ${COMPONENT}" > "$SOURCE_LIST"
+    echo "==> [werlist99] already registered in $PACMAN_CONF"
 fi
 
 echo ""
 echo "==> Repository ready at $REPO_DIR"
-echo "    apt-get update      # refresh"
-echo "    apt-cache policy werlist99-desktop   # verify"
+echo "    pacman -Sy          # refresh"
+echo "    pacman -Si werlist99-desktop   # verify"

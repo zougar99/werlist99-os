@@ -81,8 +81,9 @@ case "$CMD" in
 
     update)
         "$BINDIR/werlist99-snapshot" "u-$(date +%Y%m%d)" || true
-        sudo apt-get update && sudo apt-get upgrade -y
+        sudo pacman -Syu --noconfirm
         if command -v flatpak >/dev/null 2>&1; then flatpak update -y || true; fi
+        "$BINDIR/werlist99-debrand" >/dev/null 2>&1 || true
         echo "== Update complete"
         ;;
 
@@ -98,8 +99,8 @@ case "$CMD" in
         ;;
 
     clean)
-        sudo apt-get autoremove --purge -y || true
-        sudo apt-get clean || true
+        sudo pacman -Rns "$(pacman -Qdtq 2>/dev/null)" --noconfirm 2>/dev/null || true
+        sudo pacman -Sc --noconfirm || true
         sudo journalctl --vacuum-time=7d || true
         find "$HOME/.cache" -type f -atime +30 -delete 2>/dev/null || true
         echo "== Clean complete"
@@ -145,11 +146,11 @@ case "$CMD" in
             systemctl --failed --no-legend 2>/dev/null | sed 's/^/          /'
         fi
         # updates
-        UPDATES=$(apt list --upgradable 2>/dev/null | grep -c upgradable || true)
+        UPDATES=$(checkupdates 2>/dev/null | wc -l || true)
         [ "$UPDATES" -gt 0 ] && echo "Updates:  !!  ${UPDATES} upgradable (werlist99 update)" \
                               || echo "Updates:  OK  system up to date"
         # services
-        for svc in zramswap earlyoom ble-ensure snapper-timeline apt-daily.timer; do
+        for svc in zramswap earlyoom bluetooth.socket snapper-timeline.timer reflector.timer; do
             [ "$(systemctl is-active "$svc" 2>/dev/null)" = "active" ] \
                 && st="OK" || st="!!"
             printf "%-9s %-30s %s\n" "$st" "$svc" "$(systemctl is-active "$svc" 2>/dev/null || echo inactive)"

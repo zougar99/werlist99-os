@@ -22,7 +22,7 @@ Exceptions:  About page + terminal (truthful system info)
 | Session | `neofetch/fastfetch` replaced by `werlist99 info` output |
 | Installer | Calamares branding `werlist99` (welcome.svg, show.qml, stylesheet.qss) |
 | Docs | `file:///usr/share/doc/werlist99/html` |
-| Browser | Firefox ESR policies (blank home, no telemetry) |
+| Browser | Firefox policies `/etc/firefox/policies/` (blank home, no telemetry) |
 
 ## Tools
 
@@ -32,11 +32,13 @@ werlist99-debrand            # scan + strip residual branding (run at build + af
 
 `scripts/werlist99-debrand` scrubs: plymouth defaults, GRUB `GRUB_DISTRIBUTOR`,
 os-release `LOGO=`, motd/issue banners, Firefox brand strings in policies.
+Run automatically after every `werlist99 update` (pacman post-transaction).
 
 ## Rules
 
 1. Never fake system information — `werlist99 info` and the About page show
-   the real kernel/base (Debian 12).
+   the real kernel/base (Arch Linux).
 2. Updates must not re-introduce branding: `werlist99 update` runs
    `werlist99-debrand` at the end (best effort).
-3. Terminal is exempt: power users see the truth (`uname -a` works normally).
+3. Base identity: the About page tells the truth (Arch Linux underneath).
+4. Terminal is exempt: power users see the truth (`uname -a` works normally).

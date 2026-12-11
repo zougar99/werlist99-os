@@ -23,8 +23,8 @@ and by CI smoke checks. These numbers are **limits**, not goals.
   sockets (~0 idle RAM until used).
 - **dbus-broker** instead of dbus-daemon.
 - **Journal caps**: SystemMaxUse=100M, MaxRetentionSec=1week.
-- **Storage**: `dpkg.cfg.d/01_werlist99` keeps only ar/en/fr locales,
-  `apt.conf.d/99werlist99` disables recommends + auto-cleans caches.
+- **Storage**: pacman cache cleanup (`pacman -Sc`), `CheckSpace`, no
+  recommends equivalent needed (Arch splits packages instead).
 - **Boot**: silent GRUB cmdline, Plymouth, `DefaultTimeoutStartSec=30s`,
   masked unused getties, greetd on tty1.
 - **Gaming Mode** (`werlist99 mode gaming on`): performance governor, kills
@@ -43,4 +43,4 @@ tests/resource-test.sh    # pass/fail against budgets (run on target)
 
 - ananicy-cpp auto-nice (needs kernel `CONFIG_SCHED_AUTOGROUP` care)
 - BPF auto-tuning for CPU governor (power vs latency profiles)
-- `systemd-blktab` for btrfs mount options (`compress=zstd:3`, `noatime`)
+- btrfs mount options (`compress=zstd:3`, `noatime`) in fstab template

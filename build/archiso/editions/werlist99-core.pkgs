@@ -1,0 +1,73 @@
+# Werlist99 OS - CORE edition package list (Arch Linux / pacman)
+# Light X11 desktop for old hardware (2 GB RAM). https://github.com/zougar99/werlist99-os
+
+# ---------- Session ----------
+openbox
+tint2
+picom
+rofi
+dunst
+xorg-server
+xorg-xinit
+xorg-xrandr
+xf86-input-libinput
+lxpolkit
+feh
+scrot
+xss-lock
+i3lock
+xdotool
+wmctrl
+
+# ---------- Power ----------
+xfce4-power-manager
+xfce4-screensaver
+
+# ---------- Audio ----------
+pipewire
+pipewire-pulse
+wireplumber
+pamixer
+alsa-utils
+
+# ---------- Graphics ----------
+mesa
+libva
+libva-utils
+mesa-utils
+
+# ---------- Files ----------
+pcmanfm
+gvfs
+xfce4-terminal
+mousepad
+nano
+
+# ---------- Apps ----------
+galculator
+mpv
+ffmpeg
+mupdf
+falkon
+xarchiver
+zenity
+
+# ---------- Power mgmt ----------
+tlp
+tlp-rdw
+powertop
+acpid
+
+# ---------- Installer ----------
+calamares
+qt6-declarative
+qt6-svg
+
+# ---------- Fonts ----------
+noto-fonts
+ttf-dejavu
+ttf-hack
+papirus-icon-theme
+
+# ---------- Werlist99 ----------
+werlist99-core

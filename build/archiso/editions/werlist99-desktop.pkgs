@@ -1,0 +1,197 @@
+# Werlist99 OS - DESKTOP edition package list (Arch Linux / pacman)
+# labwc (Wayland) + Waybar. https://github.com/zougar99/werlist99-os
+#
+# AUR-only items are NOT listed here (see docs/arch-base.md): rofi-wayland,
+# swaylock-effects, ananicy-cpp, grub-btrfs, appimagelauncher, squeekboard,
+# greetd-tuigreet (if absent from extra), ttf-amiri. Debian names are gone —
+# this is the single source of truth for the Arch base.
+
+# ---------- Boot & session ----------
+greetd
+greetd-tuigreet
+labwc
+waybar
+mako
+rofi
+swaybg
+swaylock
+grim
+slurp
+swappy
+wl-clipboard
+wtype
+wlr-randr
+xwayland
+xdg-desktop-portal-wlr
+xdg-desktop-portal-gtk
+xdg-desktop-portal
+kanshi
+swayidle
+weston
+
+# ---------- X11 fallback ----------
+openbox
+tint2
+picom
+dunst
+xorg-server
+xorg-xinit
+xorg-xrandr
+xorg-xset
+xorg-xprop
+xf86-input-libinput
+lxpolkit
+i3lock
+feh
+xss-lock
+xdotool
+wmctrl
+
+# ---------- Audio ----------
+pipewire
+pipewire-pulse
+pipewire-alsa
+pipewire-jack
+wireplumber
+pavucontrol
+pamixer
+alsa-utils
+
+# ---------- Bluetooth ----------
+blueman
+
+# ---------- Graphics / video accel ----------
+mesa
+libva
+libva-utils
+libva-intel-driver
+intel-media-driver
+mesa-vdpau
+vulkan-intel
+vulkan-radeon
+vdpauinfo
+mesa-utils
+
+# ---------- Files ----------
+thunar
+thunar-archive-plugin
+thunar-volman
+tumbler
+ffmpegthumbnailer
+gvfs
+gvfs-mtp
+samba
+cifs-utils
+nfs-utils
+
+# ---------- Apps ----------
+foot
+mousepad
+nano
+vim
+micro
+galculator
+qalculate-gtk
+ristretto
+imagemagick
+gimp
+mpv
+celluloid
+ffmpeg
+audacious
+audacious-plugins
+gst-plugins-base
+gst-plugins-good
+gst-plugins-bad
+gst-plugins-ugly
+gst-libav
+evince
+poppler
+xarchiver
+zip
+unzip
+p7zip
+unrar
+flameshot
+firefox
+firefox-i18n-ar
+firefox-i18n-fr
+zenity
+lxtask
+
+# ---------- Input / i18n ----------
+fcitx5
+fcitx5-mozc
+fcitx5-gtk
+fcitx5-qt
+fcitx5-configtool
+
+# ---------- Power ----------
+thermald
+tlp
+tlp-rdw
+powertop
+acpi
+acpid
+
+# ---------- Privacy / security ----------
+firewalld
+firewall-config
+wireguard-tools
+firejail
+
+# ---------- Feature backends ----------
+kdeconnect
+redshift
+xclip
+libnotify
+borgbackup
+libinput
+xournalpp
+plocate
+
+# ---------- Printing / scanning ----------
+cups
+cups-filters
+gutenprint
+system-config-printer
+simple-scan
+sane
+sane-airscan
+
+# ---------- Dev / base tools ----------
+ca-certificates
+gnupg
+flatpak
+base-devel
+python
+python-pip
+python-gobject
+gtk3
+
+# ---------- Installer ----------
+calamares
+qt6-declarative
+qt6-svg
+qt6-wayland
+
+# ---------- Fonts & themes ----------
+ttf-jetbrains-mono
+noto-fonts
+noto-fonts-cjk
+noto-fonts-emoji
+noto-fonts-extra
+ttf-liberation
+ttf-crosextra-carlito
+ttf-crosextra-caladea
+ttf-dejavu
+ttf-hack
+papirus-icon-theme
+adwaita-icon-theme
+adwaita-cursors
+gnome-themes-extra
+gtk-engine-murrine
+kvantum
+
+# ---------- Werlist99 ----------
+werlist99-desktop
