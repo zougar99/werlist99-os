@@ -197,6 +197,7 @@ tests/resource-test.sh           # budget check on the deployed system
 | Document | Topic |
 |----------|-------|
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Project analysis & development roadmap |
+| [docs/IDEAS.md](docs/IDEAS.md) | Idea backlog (47 future feature ideas) |
 | [docs/arch-base.md](docs/arch-base.md) | Arch Linux base system (supersedes spec §2) |
 | [docs/spec-v2-part1.md](docs/spec-v2-part1.md) | Full specification V2 — sections 0–4 |
 | [docs/spec-v2-part2.md](docs/spec-v2-part2.md) | Full specification V2 — sections 5–15 |

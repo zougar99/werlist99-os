@@ -132,6 +132,9 @@ branded Werlist99):
 3. `pacman` hook: auto `werlist99-debrand` post-transaction.
 4. GitHub Actions: archiso container build workflow (manual `[build]` trigger).
 
+For a wider menu of future features (47 ideas across desktop, system,
+branded apps, AI, gaming, privacy, ecosystem), see [IDEAS.md](IDEAS.md).
+
 ## 4. Working agreements
 
 - Every new feature ships with: script + `/etc/werlist99/*.conf` + router
