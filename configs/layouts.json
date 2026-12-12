@@ -139,48 +139,6 @@
       },
       "effects": "minimal",
       "performance": "maximum"
-    },
-    "nova": {
-      "name": "Nova (macOS x Linux)",
-      "description": "Design-reference layout: floating glass top bar (logo, user chip, CPU/GPU/RAM pills, tray, clock), centered dock, media + notifications widgets, Quick Controls panel. Not Windows-like.",
-      "top_bar": {
-        "enabled": true,
-        "height": 38,
-        "modules_left": [
-          "logo",
-          "user"
-        ],
-        "modules_center": [
-          "stats"
-        ],
-        "modules_right": [
-          "tray",
-          "network",
-          "sound",
-          "battery",
-          "dnd",
-          "clock"
-        ]
-      },
-      "bottom_bar": {
-        "enabled": true,
-        "height": 58,
-        "position": "bottom",
-        "modules_left": [],
-        "modules_center": [
-          "launcher",
-          "taskbar",
-          "trash"
-        ],
-        "modules_right": []
-      },
-      "widgets": [
-        "media",
-        "notifications"
-      ],
-      "wallpaper": "werlist99-default.jpg",
-      "accent": "#89B4FA",
-      "theme": "configs/layouts/nova/waybar"
     }
   }
 }

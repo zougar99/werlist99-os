@@ -34,26 +34,12 @@ jobs:
           python3 - <<'EOF'
           import json, os
           d = json.load(open('configs/layouts.json'))
-          required = {'hybrid','windows11','macos','minimal','gaming','nova'}
+          required = {'hybrid','windows11','macos','minimal','gaming'}
           assert set(d['layouts']) == required, set(d['layouts']) ^ required
           for name, layout in d['layouts'].items():
               assert 'name' in layout, name
-          # nova ships a full waybar theme (config + style.css)
-          assert os.path.isfile('configs/layouts/nova/waybar/config'), 'nova waybar config'
-          assert os.path.isfile('configs/layouts/nova/waybar/style.css'), 'nova waybar style'
           import xml.dom.minidom  # noqa
           print('layouts.json OK')
-          EOF
-
-      - name: Validate Nova waybar config (JSON array of bars)
-        run: |
-          python3 - <<'EOF'
-          import json
-          bars = json.load(open('configs/layouts/nova/waybar/config'))
-          assert isinstance(bars, list) and len(bars) == 4, 'expected 4 bar instances'
-          names = {b.get('name') for b in bars}
-          assert names == {'werlist99-top','werlist99-dock','werlist99-media','werlist99-notif'}, names
-          print('nova waybar OK (%d bars)' % len(bars))
           EOF
 
       - name: Validate toolbox catalog
@@ -128,7 +114,7 @@ jobs:
                    werlist99-features werlist99-focus werlist99-child \
                    werlist99-autonight werlist99-screen-time werlist99-clipboard \
                    werlist99-bandwidth werlist99-vault \
-                   werlist99-phone werlist99-search \
+                   werlist99-search \
                    werlist99-privacy werlist99-ask werlist99-boot \
                    werlist99-sandbox werlist99-touch werlist99-wallpaper-video \
                    werlist99-migrate werlist99-dnd werlist99-firewall \
@@ -136,8 +122,7 @@ jobs:
                    werlist99-store werlist99-aur werlist99-quicksettings \
                    werlist99-shortcuts werlist99-record werlist99-launch \
                    werlist99-power werlist99-shred werlist99-mirrors \
-                   werlist99-toolbox werlist99-sidebar werlist99-stats \
-                   werlist99-notifications-widget \
+                   werlist99-toolbox \
                    werlist99-bus werlist99-update werlist99-update-check; do
             test -f "scripts/$s" || { echo "missing scripts/$s"; exit 1; }
           done
@@ -230,14 +215,16 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install sway/waybar/grim
         run: sudo apt-get update && sudo apt-get install -y sway waybar grim
-      - name: Capture nova layout screenshot
+      - name: Capture hybrid layout screenshot
         env:
           WERLIST99_BIN: ${{ github.workspace }}/scripts
-          WERLIST99_LAYOUTS_DIR: ${{ github.workspace }}/configs/layouts
-        run: bash scripts/werlist99-preview nova --out nova-preview.png
+          WERLIST99_LAYOUTS: ${{ runner.temp }}/werlist99-layouts.json
+        run: |
+          cp configs/layouts.json "$WERLIST99_LAYOUTS"
+          bash scripts/werlist99-preview hybrid --out hybrid-preview.png
       - name: Upload preview
         uses: actions/upload-artifact@v4
         with:
-          name: layout-preview-nova
-          path: nova-preview.png
+          name: layout-preview-hybrid
+          path: hybrid-preview.png
           if-no-files-found: ignore

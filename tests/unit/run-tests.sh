@@ -93,18 +93,16 @@ cp "$ROOT/configs/layouts.json" "$WERLIST99_LAYOUTS"
 run "$SCRIPTS/werlist99-layout" list
 expect_contains "list shows hybrid" "$LAST_OUT" "hybrid"
 expect_contains "list shows gaming" "$LAST_OUT" "gaming"
-expect_contains "list shows nova" "$LAST_OUT" "nova"
+expect_fail "removed nova layout rejected" "$SCRIPTS/werlist99-layout" set nova
+mkdir -p "$XDG_CONFIG_HOME/werlist99"
+printf "nova\n" > "$XDG_CONFIG_HOME/werlist99/layout.current"
+run "$SCRIPTS/werlist99-layout" current
+expect_eq "legacy nova selection falls back to hybrid" "$LAST_OUT" "hybrid"
 run "$SCRIPTS/werlist99-layout" set macos
 expect_contains "set macos ok" "$LAST_OUT" "Layout set: macos"
 run "$SCRIPTS/werlist99-layout" current
 expect_eq "current remembers choice" "$LAST_OUT" "macos"
 expect_fail "invalid layout rejected" "$SCRIPTS/werlist99-layout" set windows95
-run "$SCRIPTS/werlist99-layout" set nova
-expect_contains "set nova installs theme" "$LAST_OUT" "Layout set: nova (theme:"
-[ -f "$XDG_CONFIG_HOME/waybar/config" ] && ok "nova theme copied to waybar" || bad "nova theme copied to waybar"
-python3 -c "import json; json.load(open('$XDG_CONFIG_HOME/waybar/config'))" 2>/dev/null \
-    && ok "nova waybar config is valid JSON" || bad "nova waybar config is valid JSON"
-
 echo "== smart search =="
 run "$SCRIPTS/werlist99-search" "calc:2+2"
 expect_contains "calc plugin" "$LAST_OUT" "calc: 4"
@@ -261,23 +259,8 @@ expect_fail "docs rejects unknown doc" "$SCRIPTS/werlist99-docs" no-such-doc
 echo "== werlist99-preview (visual QA) =="
 expect_fail "preview rejects missing layout" "$SCRIPTS/werlist99-preview"
 if ! command -v sway >/dev/null 2>&1; then
-    expect_fail "preview fails gracefully without sway" "$SCRIPTS/werlist99-preview" nova
+    expect_fail "preview fails gracefully without sway" "$SCRIPTS/werlist99-preview" hybrid
 fi
-
-echo "== nova widgets (sidebar / stats / notifications) =="
-run "$SCRIPTS/werlist99-sidebar" --print
-expect_contains "sidebar has Settings" "$LAST_OUT" "Settings"
-expect_contains "sidebar has Shut Down" "$LAST_OUT" "Shut Down"
-expect_contains "sidebar has Lock Screen" "$LAST_OUT" "Lock Screen"
-expect_fail "sidebar rejects bad arg" "$SCRIPTS/werlist99-sidebar" bogus
-run "$SCRIPTS/werlist99-stats" --text
-expect_contains "stats prints CPU" "$LAST_OUT" "CPU"
-expect_contains "stats prints RAM" "$LAST_OUT" "RAM"
-run "$SCRIPTS/werlist99-stats"
-expect_contains "stats JSON shape" "$LAST_OUT" '"class":"stats"'
-run "$SCRIPTS/werlist99-notifications-widget"
-expect_contains "notif widget JSON" "$LAST_OUT" 'Notifications'
-expect_fail "notif rejects bad arg" "$SCRIPTS/werlist99-notifications-widget" bogus
 
 echo "== app store =="
 expect_fail "store rejects empty" "$SCRIPTS/werlist99-store"

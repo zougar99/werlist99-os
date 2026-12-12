@@ -14,7 +14,7 @@ LAYOUTS="${WERLIST99_LAYOUTS:-/etc/werlist99/layouts.json}"
 STATE="${XDG_CONFIG_HOME:-$HOME/.config}/werlist99/layout.current"
 WAYBAR_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/waybar"
 
-VALID=(hybrid windows11 macos minimal gaming nova)
+VALID=(hybrid windows11 macos minimal gaming)
 
 usage() {
     grep '^#' "$0" | sed 's/^# \{0,1\}//' | sed -n '/^Usage:/,/^$/p'
@@ -36,7 +36,12 @@ EOF
         ;;
 
     get|current)
-        cat "$STATE" 2>/dev/null || echo hybrid
+        current=$(cat "$STATE" 2>/dev/null || echo hybrid)
+        if [ "$current" = nova ]; then
+            echo "hybrid"
+        else
+            echo "$current"
+        fi
         ;;
 
     set)

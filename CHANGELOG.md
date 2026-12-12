@@ -1,5 +1,9 @@
 # Werlist99 OS Changelog
 
+## [Unreleased] - Nova removal
+
+- Removed the Nova layout, its dedicated sidebar, stats and notification widgets, and its planned theme extension at the user's request. Existing users with Nova selected should switch to an available layout. Historical release notes below describe previous versions.
+
 ## [Unreleased] - V4.6 (Real ISO pipeline, honesty pass, brand kit)
 
 ### Removed

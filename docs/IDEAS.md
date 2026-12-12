@@ -136,9 +136,7 @@ script + config + router route + CI entry + unit test + docs line.
    run on Ubuntu bash).
 
 **P1 — polish what exists:**
-3. **nova GTK + Qt theme** — the glass style (#89B4FA, blur, radius 14)
-   currently themes waybar only; extend to GTK/Qt apps, icons, wallpaper,
-   login (greetd) so the whole desktop matches the NOVAsoft design.
+3. **Desktop theme** — polish the remaining layout presets and their GTK/Qt integration.
 4. **`werlist99-brand`** — one command to rebrand any cloned upstream tool
    (names, logos, about strings, desktop files) — the companion of
    `werlist99 toolbox develop`.
@@ -155,6 +153,6 @@ script + config + router route + CI entry + unit test + docs line.
 
 ### Verdict
 Do NOT widen the surface more this milestone. Next milestone = **"a real,
-buildable ISO" (P0)**, then nova as a full desktop theme (P1). The project
+buildable ISO" (P0)**, then polish the remaining desktop themes (P1). The project
 is feature-wide; it now needs depth: every shipped feature must actually
 do what it says.

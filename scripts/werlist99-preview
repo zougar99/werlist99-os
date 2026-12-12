@@ -7,7 +7,7 @@
 # Usage:
 #   werlist99-preview <layout> [--out FILE]
 #
-#   <layout>   hybrid | windows11 | macos | minimal | gaming | nova
+#   <layout>   hybrid | windows11 | macos | minimal | gaming
 #   --out      screenshot path (default: /tmp/werlist99-preview-<layout>.png)
 #
 # Requires: sway, waybar, grim. Exit 1 with a clear message otherwise.
@@ -45,11 +45,11 @@ trap cleanup EXIT
 export HOME="$WORK/home"
 export XDG_CONFIG_HOME="$WORK/config"
 export XDG_RUNTIME_DIR="$WORK/run"
-mkdir -p "$HOME" "$XDG_CONFIG_HOME" "$XDG_RUNTIME_DIR"
+mkdir -p "$HOME" "$XDG_CONFIG_HOME/waybar" "$XDG_RUNTIME_DIR"
 chmod 700 "$XDG_RUNTIME_DIR"
 
 echo "== Installing layout: $LAYOUT"
-"$W/werlist99-layout" "$LAYOUT" >/dev/null
+"$W/werlist99-layout" set "$LAYOUT" >/dev/null
 
 cat > "$WORK/sway.conf" <<'EOF'
 exec waybar

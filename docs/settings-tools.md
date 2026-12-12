@@ -12,7 +12,7 @@ source in this repo:
 |-----------|--------------------|--------------|
 | `werlist99-settings` | `scripts/werlist99-settings` | Settings / Control Center (tabs, apply, first-run wizard) |
 | `werlist99-quicksettings` | `scripts/werlist99-quicksettings` | Quick Controls panel (zenity GUI + toggles) |
-| `werlist99-layout` | `scripts/werlist99-layout` | Desktop layout themes (hybrid, windows11, macos, nova, ...) |
+| `werlist99-layout` | `scripts/werlist99-layout` | Desktop layout themes (hybrid, windows11, macos, minimal, gaming) |
 | `configs/layouts/` | `configs/layouts/` | Full waybar theme sources per layout |
 | `toolbox.conf` | `build/archiso/airootfs/etc/werlist99/toolbox.conf` | This catalog (single source of truth) |
 
