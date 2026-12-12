@@ -28,6 +28,13 @@ ENABLE_AUR="$(grep -E '^ENABLE_AUR=' "$conf" 2>/dev/null | cut -d= -f2- || echo 
 search_all() {
     local q="$1"
     echo "== Results for: $q"
+    # curated toolbox catalog first (license + source known)
+    if [ -r "${WERLIST99_TOOLBOX_CONF:-/etc/werlist99/toolbox.conf}" ]; then
+        echo "-- toolbox (curated open source)"
+        grep -iE '^[a-z-]+\|' "${WERLIST99_TOOLBOX_CONF:-/etc/werlist99/toolbox.conf}" \
+            | grep -iE "$q" | head -"$MAX_RESULTS" \
+            | awk -F'|' '{printf "  %s (%s, %s)\n", $2, $3, $4}' || true
+    fi
     if have pacman; then
         echo "-- pacman (official repos)"
         pacman -Ss --noconfirm "$q" 2>/dev/null | head -"$MAX_RESULTS" || true

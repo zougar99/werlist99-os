@@ -56,6 +56,24 @@ jobs:
           print('nova waybar OK (%d bars)' % len(bars))
           EOF
 
+      - name: Validate toolbox catalog
+        run: |
+          python3 - <<'EOF'
+          n = 0
+          for line in open('build/archiso/airootfs/etc/werlist99/toolbox.conf', encoding='utf-8'):
+              line = line.strip()
+              if not line or line.startswith('#'):
+                  continue
+              parts = line.split('|')
+              assert len(parts) == 6, f'bad row ({len(parts)} fields): {line}'
+              cat, name, pkg, lic, src, desc = parts
+              assert src.startswith('https://'), f'bad source URL: {name}'
+              assert lic and name and pkg and desc, f'empty field: {line}'
+              n += 1
+          assert n >= 50, f'catalog too small: {n}'
+          print(f'toolbox catalog OK ({n} tools)')
+          EOF
+
       - name: Validate Waybar config JSON
         run: python3 -m json.tool configs/waybar/config.json >/dev/null
 
@@ -118,6 +136,8 @@ jobs:
                    werlist99-store werlist99-aur werlist99-quicksettings \
                    werlist99-shortcuts werlist99-record werlist99-launch \
                    werlist99-power werlist99-shred werlist99-mirrors \
+                   werlist99-toolbox werlist99-sidebar werlist99-stats \
+                   werlist99-notifications-widget \
                    werlist99-bus werlist99-update werlist99-update-check; do
             test -f "scripts/$s" || { echo "missing scripts/$s"; exit 1; }
           done

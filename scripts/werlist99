@@ -33,6 +33,7 @@
 #   private [browser]|status                   Private browsing session
 #   battery status|limit|slow|apply            Battery care
 #   store  search|install|remove|update|rofi   Unified app store
+#   toolbox list|search|info|source|install    Open Source Toolbox catalog
 #   aur    setup|list|search|install           Curated AUR layer
 #   quicksettings [action]|--list              Quick settings panel (Win+Q)
 #   shortcuts [--print]                        Keyboard cheat-sheet (Win+H)
@@ -99,6 +100,7 @@ case "$CMD" in
     power)      exec "$BINDIR/werlist99-power" "$@" ;;
     shred)      exec "$BINDIR/werlist99-shred" "$@" ;;
     mirrors)    exec "$BINDIR/werlist99-mirrors" "$@" ;;
+    toolbox)    exec "$BINDIR/werlist99-toolbox" "$@" ;;
     sidebar)    exec "$BINDIR/werlist99-sidebar" "$@" ;;
     stats)      exec "$BINDIR/werlist99-stats" "$@" ;;
     notifications-widget|notif) exec "$BINDIR/werlist99-notifications-widget" "$@" ;;

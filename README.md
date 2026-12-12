@@ -134,6 +134,7 @@ werlist99 launch <1-9>                            # pinned app launchers
 werlist99 power status|performance|balanced|saver # power profiles
 werlist99 shred <files>|--dir|--freespace         # secure delete
 werlist99 store search|install|remove|update|rofi # unified app store
+werlist99 toolbox list|search|info|source        # open source toolbox (71 tools)
 werlist99 aur setup|list|search|install           # curated AUR layer
 werlist99 mirrors rank|apply|backup|restore       # smart Arch mirrors
 ```
@@ -159,6 +160,10 @@ werlist99 mirrors rank|apply|backup|restore       # smart Arch mirrors
 - **Windows Migration Assistant** — detects NTFS partitions, copies your
   Documents/Pictures/Downloads/Desktop/Music/Videos, and converts
   Chrome/Edge bookmarks for Firefox import.
+- **Open Source Toolbox** — 71 curated FOSS tools (9 categories), each with
+  its license and upstream source code, installable in one command:
+  `werlist99 toolbox install gimp`. Fork and develop them inside the
+  project — see [docs/open-source-tools.md](docs/open-source-tools.md).
 - **De-branding** — GRUB, Plymouth, login, browser, and desktop are 100%
   Werlist99. See [docs/de-branding.md](docs/de-branding.md).
 
@@ -223,6 +228,7 @@ tests/resource-test.sh           # budget check on the deployed system
 | [docs/de-branding.md](docs/de-branding.md) | De-branding policy |
 | [docs/performance.md](docs/performance.md) | Performance budgets & engineering |
 | [docs/features-15.md](docs/features-15.md) | 15 extra features catalog |
+| [docs/open-source-tools.md](docs/open-source-tools.md) | Open Source Toolbox: 71 FOSS tools with licenses + source code |
 | [docs/welcome-app.md](docs/welcome-app.md) | First-run welcome app |
 
 ## Development

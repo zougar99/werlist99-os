@@ -1,5 +1,27 @@
 # Werlist99 OS Changelog
 
+## [Unreleased] - V4.4 (Open Source Toolbox: 71 FOSS tools)
+
+### Added — Open Source Toolbox
+- `werlist99-toolbox` — curated catalog of **71 open-source tools** in 9
+  categories (internet, media, graphics, office, development, system,
+  security, education, utilities). Every entry carries its **license** and
+  **upstream source code URL** so it can be studied, forked and developed
+  inside the Werlist99 project.
+  Commands: `categories`, `list [category]`, `search`, `info`, `source`,
+  `install`, `sets`, `install-set <category>`, `rofi`.
+- Catalog of record: `/etc/werlist99/toolbox.conf`
+  (`category|name|package|license|source|description`); packages marked
+  *(AUR)* route through `werlist99 aur`, the rest via pacman/flatpak.
+- `docs/open-source-tools.md` — generated from the catalog: full tables
+  with license + source-code links + how to develop a tool inside the
+  project.
+- `werlist99 store search` now queries the toolbox catalog first (curated
+  results with license info).
+- CI: toolbox catalog validator (6 fields per row, https source URLs,
+  >= 50 tools); script inventory += toolbox/sidebar/stats/notifications.
+- Unit tests extended — 92 -> 105.
+
 ## [Unreleased] - V4.3 (Nova layout: macOS x Linux design)
 
 ### Added — "nova" layout preset (per design reference)

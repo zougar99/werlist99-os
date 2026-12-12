@@ -189,6 +189,29 @@ expect_contains "qs lists DND" "$LAST_OUT" "Do Not Disturb"
 expect_contains "qs lists gaming" "$LAST_OUT" "Gaming Mode"
 expect_fail "qs rejects unknown action" "$SCRIPTS/werlist99-quicksettings" bogus-action
 
+echo "== open source toolbox =="
+export WERLIST99_TOOLBOX_CONF="$ROOT/build/archiso/airootfs/etc/werlist99/toolbox.conf"
+run "$SCRIPTS/werlist99-toolbox" categories
+expect_contains "toolbox has internet" "$LAST_OUT" "internet"
+expect_contains "toolbox has development" "$LAST_OUT" "development"
+run "$SCRIPTS/werlist99-toolbox" list
+expect_contains "catalog lists Firefox" "$LAST_OUT" "Firefox"
+expect_contains "catalog lists KeePassXC" "$LAST_OUT" "KeePassXC"
+expect_contains "catalog lists Blender" "$LAST_OUT" "Blender"
+run "$SCRIPTS/werlist99-toolbox" list graphics
+expect_contains "graphics set lists GIMP" "$LAST_OUT" "GIMP"
+run "$SCRIPTS/werlist99-toolbox" search firefox
+expect_contains "search finds firefox" "$LAST_OUT" "Firefox"
+run "$SCRIPTS/werlist99-toolbox" info gimp
+expect_contains "info shows license" "$LAST_OUT" "GPL-3.0"
+expect_contains "info shows source" "$LAST_OUT" "https://gitlab.gnome.org/GNOME/gimp"
+run "$SCRIPTS/werlist99-toolbox" source keepassxc
+expect_contains "source prints repo URL" "$LAST_OUT" "https://github.com/keepassxreboot/keepassxc"
+run "$SCRIPTS/werlist99-toolbox" sets
+expect_contains "sets lists categories" "$LAST_OUT" "security"
+expect_fail "toolbox rejects unknown tool" "$SCRIPTS/werlist99-toolbox" info no-such-tool
+expect_fail "toolbox rejects bad cmd" "$SCRIPTS/werlist99-toolbox" bogus
+
 echo "== nova widgets (sidebar / stats / notifications) =="
 run "$SCRIPTS/werlist99-sidebar" --print
 expect_contains "sidebar has Settings" "$LAST_OUT" "Settings"
