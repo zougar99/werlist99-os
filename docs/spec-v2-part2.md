@@ -1,11 +1,8 @@
 # WERLIST99 OS - COMPLETE SYSTEM SPECIFICATION V2 (Part 2: Sections 5-15)
 
-<div dir="rtl">
-
-> **تكملة للمواصفات V2.** الأقسام 0-4 في `docs/spec-v2-part1.md` (مقدمة مع كامل النظام).
-> هذه الوثيقة تغطي الأقسام 5 حتى 15.
-
-</div>
+> **Continuation of Specification V2.** Sections 0–4 are in
+> `docs/spec-v2-part1.md` (introduction + full system). This document covers
+> sections 5 through 15.
 
 ---
 
@@ -14,7 +11,7 @@
 ### 5.1 Choice
 
 ```yaml
-Tool:       Thunar (Xfce) - خفيف وسريع
+Tool:       Thunar (Xfce) - light and fast
 RAM when open: ~30 MB
 Why:
   - Croa (GTK, maps well to Werlist99 GTK theme)

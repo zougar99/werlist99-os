@@ -1,0 +1,191 @@
+#!/bin/bash
+#
+# werlist99-migrate - Windows Migration Assistant (spec v2 §3.3)
+# Copies personal files from a detected Windows partition and imports
+# browser bookmarks into Firefox.
+#
+# Usage:
+#   werlist99-migrate detect              list Windows partitions found
+#   werlist99-migrate files [mntpoint]    copy Documents/Pictures/Downloads/
+#                                         Desktop/Music/Videos -> ~/
+#   werlist99-migrate bookmarks [mntpoint] import Chrome/Edge bookmarks -> Firefox
+#   werlist99-migrate all [mntpoint]      files + bookmarks
+#
+# Config: /etc/werlist99/migration.conf (target dirs, skip patterns)
+#
+set -euo pipefail
+
+CONF="/etc/werlist99/migration.conf"
+USER_DIRS=(Documents Pictures Downloads Desktop Music Videos)
+
+cfg() { # cfg key default
+    grep -E "^${1}=" "$CONF" 2>/dev/null | head -1 | cut -d= -f2- || echo "${2:-}"
+}
+
+skip_pat="$(cfg SKIP '*Thumbs.db:desktop.ini:System Volume Information:$RECYCLE.BIN:*~')"
+
+detect() {
+    echo "== Scanning for Windows partitions..."
+    found=0
+    for dev in /dev/sd[a-z][0-9]* /dev/nvme[0-9]n[0-9]p[0-9]* /dev/vd[a-z][0-9]*; do
+        [ -b "$dev" ] || continue
+        fstype="$(blkid -o value -s TYPE "$dev" 2>/dev/null || true)"
+        case "$fstype" in
+            ntfs|ntfs3|fuseblk)
+                label="$(blkid -o value -s LABEL "$dev" 2>/dev/null || true)"
+                echo "  Windows: $dev  (${fstype})  label=${label:-none}"
+                found=1
+                ;;
+        esac
+    done
+    if [ "$found" = "0" ]; then
+        echo "  no Windows (NTFS) partition found"
+    fi
+}
+
+mount_win() { # mount_win [mntpoint] -> echoes mountpoint
+    local mnt="${1:-}"
+    if [ -n "$mnt" ] && [ -d "$mnt" ]; then
+        echo "$mnt"
+        return 0
+    fi
+    # auto-mount the first NTFS partition read-only
+    for dev in /dev/sd[a-z][0-9]* /dev/nvme[0-9]n[0-9]p[0-9]* /dev/vd[a-z][0-9]*; do
+        [ -b "$dev" ] || continue
+        fstype="$(blkid -o value -s TYPE "$dev" 2>/dev/null || true)"
+        case "$fstype" in
+            ntfs|ntfs3|fuseblk)
+                mnt="$(mktemp -d /tmp/werlist99-win-XXXXXX)"
+                if mount -t "$fstype" -o ro "$dev" "$mnt" 2>/dev/null; then
+                    echo "$mnt"
+                    return 0
+                fi
+                rmdir "$mnt" 2>/dev/null || true
+                ;;
+        esac
+    done
+    return 1
+}
+
+find_win_home() { # find_win_home <mnt> -> echo Users/<name> path
+    local mnt="$1" u
+    for u in "$mnt"/Users/*; do
+        [ -d "$u" ] || continue
+        case "$(basename "$u")" in
+            Public|Default|Default\ User|"All Users") continue ;;
+        esac
+        echo "$u"
+        return 0
+    done
+    return 1
+}
+
+copy_files() {
+    local mnt src d base dest count=0 skipped=0
+    mnt="$(mount_win "${1:-}")" || { echo "!! no Windows partition mounted (try: werlist99-migrate detect)" >&2; exit 1; }
+    src="$(find_win_home "$mnt")" || { echo "!! no Windows user folder under $mnt/Users" >&2; exit 1; }
+    echo "== Migrating files from: $src"
+    IFS=':' read -ra SKIP <<< "$skip_pat"
+    for d in "${USER_DIRS[@]}"; do
+        [ -d "$src/$d" ] || continue
+        dest="$HOME/$d"
+        mkdir -p "$dest"
+        base="$(basename "$d")"
+        echo "  -> ~/$base"
+        # rsync with skip patterns; keep existing files (no overwrite)
+        if command -v rsync >/dev/null 2>&1; then
+            args=(-a --ignore-existing --info=progress2)
+            for s in "${SKIP[@]}"; do
+                [ -n "$s" ] && args+=(--exclude "$s")
+            done
+            n_before=$(find "$dest" -mindepth 1 | wc -l)
+            rsync "${args[@]}" "$src/$d/" "$dest/" 2>/dev/null || true
+            n_after=$(find "$dest" -mindepth 1 | wc -l)
+            count=$((count + n_after - n_before))
+        else
+            for f in "$src/$d"/*; do
+                [ -e "$f" ] || continue
+                base2="$(basename "$f")"
+                skip=0
+                for s in "${SKIP[@]}"; do
+                    # shellcheck disable=SC2254
+                    case "$base2" in $s) skip=1 ;; esac
+                done
+                if [ "$skip" = "1" ]; then
+                    skipped=$((skipped + 1))
+                    continue
+                fi
+                [ -e "$dest/$base2" ] || { cp -a "$f" "$dest/" 2>/dev/null && count=$((count + 1)); }
+            done
+        fi
+    done
+    echo "== Files migrated (copied: $count new, skipped: $skipped; existing files kept)"
+}
+
+import_bookmarks() {
+    local mnt src bmfile ffdir tmp out
+    mnt="$(mount_win "${1:-}")" || { echo "!! no Windows partition mounted" >&2; exit 1; }
+    src="$(find_win_home "$mnt")" || { echo "!! no Windows user folder found" >&2; exit 1; }
+    ffdir="$HOME/.mozilla/firefox"
+    mkdir -p "$ffdir"
+    tmp="$(mktemp -d)"
+    out="$HOME/Desktop/windows-bookmarks.html"
+
+    for bmfile in \
+        "$src/AppData/Local/Google/Chrome/User Data/Default/Bookmarks" \
+        "$src/AppData/Local/Microsoft/Edge/User Data/Default/Bookmarks"; do
+        [ -f "$bmfile" ] || continue
+        echo "== Importing: $bmfile"
+        python3 - "$bmfile" "$tmp" <<'PY'
+import json, sys, html, os
+src, outdir = sys.argv[1], sys.argv[2]
+try:
+    d = json.load(open(src, encoding="utf-8"))
+except Exception as e:
+    print(f"  !! cannot parse {src}: {e}")
+    raise SystemExit(0)
+
+lines = ["<!DOCTYPE NETSCAPE-Bookmark-file-1>",
+         "<META HTTP-EQUIV=\"Content-Type\" CONTENT=\"text/html; charset=UTF-8\">",
+         "<TITLE>Bookmarks</TITLE>", "<H1>Bookmarks</H1>", "<DL><p>"]
+
+def walk(node, depth=1):
+    name = node.get("name", "")
+    if node.get("type") == "folder":
+        lines.append("  " * depth + f"<DT><H3>{html.escape(name)}</H3>")
+        lines.append("  " * depth + "<DL><p>")
+        for ch in node.get("children", []):
+            walk(ch, depth + 1)
+        lines.append("  " * depth + "</DL><p>")
+    elif node.get("type") == "url":
+        url = node.get("url", "")
+        lines.append("  " * depth + f'<DT><A HREF="{html.escape(url)}">{html.escape(name or url)}</A>')
+
+roots = d.get("roots", {})
+for r in ("bookmark_bar", "other", "synced"):
+    if r in roots:
+        walk(roots[r])
+lines.append("</DL><p>")
+base = "chrome" if "Chrome" in src else "edge"
+open(os.path.join(outdir, f"{base}-bookmarks.html"), "w", encoding="utf-8").write("\n".join(lines))
+print(f"  converted {base} bookmarks")
+PY
+    done
+
+    if ls "$tmp"/*.html >/dev/null 2>&1; then
+        cat "$tmp"/*.html > "$out"
+        echo "== Bookmarks exported: $out"
+        echo "   (Firefox: Bookmarks -> Import and Backup -> Import Bookmarks from HTML)"
+    else
+        echo "!! no Chrome/Edge bookmarks found" >&2
+    fi
+    rm -rf "$tmp"
+}
+
+case "${1:-}" in
+    detect)     detect ;;
+    files)      copy_files "${2:-}" ;;
+    bookmarks)  import_bookmarks "${2:-}" ;;
+    all)        copy_files "${2:-}"; import_bookmarks "${2:-}" ;;
+    *)  grep '^#' "$0" | sed 's/^# \{0,1\}//' | sed -n '/^Usage:/,/^$/p' ;;
+esac

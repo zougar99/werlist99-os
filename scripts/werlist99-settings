@@ -16,8 +16,8 @@
 #
 set -euo pipefail
 
-SYSTEM_DEFAULT="/usr/share/werlist99/settings.defaults"
-SYSTEM_CONF="/etc/werlist99/settings.conf"
+SYSTEM_DEFAULT="${WERLIST99_SETTINGS_DEFAULTS:-/usr/share/werlist99/settings.defaults}"
+SYSTEM_CONF="${WERLIST99_SETTINGS_SYSTEM:-/etc/werlist99/settings.conf}"
 USER_CONF="${XDG_CONFIG_HOME:-$HOME/.config}/werlist99/settings.conf"
 
 usage() {

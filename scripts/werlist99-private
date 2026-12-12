@@ -1,0 +1,64 @@
+#!/bin/bash
+#
+# werlist99-private - one-click private browsing session (spec v2 §15 idea 8)
+# Launches Firefox with a throwaway, memory-only profile: nothing is written
+# to disk, and the profile disappears when the window closes.
+#
+# Usage:
+#   werlist99-private [browser]     start private session (default: firefox)
+#   werlist99-private status        is a private session running?
+#
+# Config: /etc/werlist99/private-browsing.conf
+#
+set -euo pipefail
+
+CONF="/etc/werlist99/private-browsing.conf"
+RUNDIR="/run/user/$(id -u)/werlist99-private"
+
+cfg() { grep -E "^${1}=" "$CONF" 2>/dev/null | head -1 | cut -d= -f2- || echo "${2:-}"; }
+
+BROWSER="$(cfg BROWSER firefox)"
+EXTRA_ARGS="$(cfg EXTRA_ARGS '--private-window')"
+
+start_session() {
+    local browser="${1:-$BROWSER}"
+    case "$browser" in
+        firefox|firefox-esr)
+            mkdir -p "$RUNDIR"
+            # tmpfs-backed profile dir: never touches the disk
+            if command -v firefox >/dev/null 2>&1; then
+                ( setsid firefox --no-remote --profile "$RUNDIR/profile" $EXTRA_ARGS >/dev/null 2>&1 & )
+            elif command -v firefox-esr >/dev/null 2>&1; then
+                ( setsid firefox-esr --no-remote --profile "$RUNDIR/profile" $EXTRA_ARGS >/dev/null 2>&1 & )
+            else
+                echo "!! firefox not installed" >&2; exit 1
+            fi
+            ;;
+        chromium|chromium-browser)
+            ( setsid "$browser" --incognito --user-data-dir="$RUNDIR/chrome-profile" >/dev/null 2>&1 & )
+            ;;
+        falkon)
+            ( setsid falkon --private-browsing >/dev/null 2>&1 & )
+            ;;
+        *)
+            echo "!! unsupported browser: $browser (firefox|chromium|falkon)" >&2; exit 1
+            ;;
+    esac
+    echo "== Private session started ($browser, memory-only profile: $RUNDIR)"
+}
+
+case "${1:-}" in
+    status)
+        if pgrep -f "$RUNDIR" >/dev/null 2>&1; then
+            echo "Private session: RUNNING"
+        else
+            echo "Private session: not running"
+        fi
+        ;;
+    firefox|firefox-esr|chromium|chromium-browser|falkon)
+        start_session "$1"
+        ;;
+    *)
+        start_session
+        ;;
+esac

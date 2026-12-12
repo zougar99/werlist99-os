@@ -12,7 +12,7 @@ set -euo pipefail
 OLLAMA=/usr/local/bin/ollama
 MODEL="${WERLIST99_AI_MODEL:-llama3:8b}"
 
-ensure_ollama() { command -v ollama >/dev/null 2>&1 || { echo "!! ollama not installed (werlist99 ask install)" >&2; exit 1; }; }
+ensure_ollama() { command -v ollama >/dev/null 2>&1 || [ -x "$OLLAMA" ] || { echo "!! ollama not installed (werlist99 ask install)" >&2; exit 1; }; }
 
 system_ctx() {
     printf 'You are the Werlist99 OS assistant running locally on this Debian system. '

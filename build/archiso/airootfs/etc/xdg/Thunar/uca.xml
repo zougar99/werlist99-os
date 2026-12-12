@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Werlist99 OS - Thunar custom actions (V2)
+  /etc/xdg/Thunar/uca.xml
+-->
+<actions>
+  <action>
+    <icon>utilities-terminal</icon>
+    <name>Open terminal here</name>
+    <submenu>Werlist99 Actions</submenu>
+    <unique-id>1710000000</unique-id>
+    <command>foot --working-directory %f</command>
+    <description>Open Terminal in this folder (F4)</description>
+    <patterns>*</patterns>
+    <directories/>
+    <audio-files/>
+    <image-files/>
+    <other-files/>
+    <text-files/>
+    <video-files/>
+    <startup-notify/>
+    <single-instance/>
+  </action>
+
+  <action>
+    <icon>package-x-generic</icon>
+    <name>Extract here</name>
+    <submenu>Werlist99 Actions</submenu>
+    <unique-id>1710000001</unique-id>
+    <command>7z x %f</command>
+    <description>Extract archive to current folder</description>
+    <patterns>*.zip;*.7z;*.tar;*.gz;*.bz2;*.xz;*.rar</patterns>
+    <other-files/>
+    <startup-notify/>
+  </action>
+
+  <action>
+    <icon>image-x-generic</icon>
+    <name>Set as wallpaper</name>
+    <submenu>Werlist99 Actions</submenu>
+    <unique-id>1710000002</unique-id>
+    <command>werlist99-set-wallpaper %f</command>
+    <description>Apply image as desktop wallpaper</description>
+    <patterns>*.jpg;*.jpeg;*.png;*.webp</patterns>
+    <image-files/>
+    <startup-notify/>
+  </action>
+
+  <action>
+    <icon>zoom-fit-best</icon>
+    <name>Compare files</name>
+    <submenu>Werlist99 Actions</submenu>
+    <unique-id>1710000003</unique-id>
+    <command>meld %F</command>
+    <description>Open diff in meld</description>
+    <patterns>*</patterns>
+    <other-files/><text-files/>
+    <startup-notify/>
+  </action>
+  <action>
+    <icon>edit-delete</icon>
+    <name>Secure delete (shred)</name>
+    <unique-id>werlist99-shred</unique-id>
+    <command>werlist99-shred %F</command>
+    <description>Overwrite and delete securely</description>
+    <Patterns>*</Patterns>
+    <Directories>true</Directories>
+  </action>
+</actions>

@@ -1,0 +1,172 @@
+#!/bin/bash
+#
+# werlist99-toolbox - Open Source Toolbox: curated FOSS tools catalog
+# Every entry carries its license and upstream source code URL, and is
+# installable straight from Werlist99 (pacman / AUR / flatpak).
+#
+# Usage:
+#   werlist99-toolbox categories              categories + counts
+#   werlist99-toolbox list [category]         list tools (table)
+#   werlist99-toolbox search <query>          search name/description
+#   werlist99-toolbox info <name>             full entry (license + source)
+#   werlist99-toolbox source <name>           print upstream source code URL
+#   werlist99-toolbox develop <name>          clone upstream source to develop
+#                                             your own version (default:
+#                                             ~/werlist99-dev/<tool>)
+#   werlist99-toolbox install <name>          install one tool
+#   werlist99-toolbox sets                     installable sets (per category)
+#   werlist99-toolbox install-set <set>       install a whole category
+#   werlist99-toolbox rofi                    interactive browser
+#
+# Catalog: /etc/werlist99/toolbox.conf  (category|name|pkg|license|source|desc)
+# Env:     WERLIST99_TOOLBOX_CONF       override catalog path (tests)
+#
+set -euo pipefail
+
+conf="${WERLIST99_TOOLBOX_CONF:-/etc/werlist99/toolbox.conf}"
+W="${WERLIST99_BIN:-/usr/local/bin}"
+have() { command -v "$1" >/dev/null 2>&1; }
+
+[ -r "$conf" ] || { echo "!! catalog not found: $conf" >&2; exit 1; }
+
+field() { # field <name> <col 1-6>
+    grep -iE "^[a-z-]+\|$1\|" "$conf" | head -1 | cut -d'|' -f"$2"
+}
+
+match_name() { # match_name <name> -> matching catalog line
+    grep -iE "^[a-z-]+\|$1\|" "$conf" | head -1
+}
+
+categories() {
+    echo "Category      Tools"
+    echo "-------------- -----"
+    cut -d'|' -f1 "$conf" | grep -v '^#' | grep . | sort | uniq -c \
+        | awk '{printf "%-14s %s\n", $2, $1}'
+}
+
+list_cat() {
+    local cat="${1:-}"
+    printf '%-12s %-22s %-16s %-12s %s\n' "CATEGORY" "TOOL" "PACKAGE" "LICENSE" "DESCRIPTION"
+    if [ -n "$cat" ]; then
+        grep -E "^${cat}\|" "$conf" | grep -v '^#' \
+            | awk -F'|' '{printf "%-12s %-22s %-16s %-12s %s\n", $1, $2, $3, $4, $6}'
+    else
+        grep -E '^[a-z-]+\|' "$conf" \
+            | awk -F'|' '{printf "%-12s %-22s %-16s %-12s %s\n", $1, $2, $3, $4, $6}'
+    fi
+}
+
+search() {
+    local q="$1"
+    grep -iE "^[a-z-]+\|" "$conf" | grep -iE "$q" \
+        | awk -F'|' '{printf "%-12s %-22s %-12s %s\n", $1, $2, $4, $6}' \
+        || echo "no match for: $q"
+}
+
+info() {
+    local line
+    line="$(match_name "${1:-}")"
+    [ -n "$line" ] || { echo "!! unknown tool: ${1:-}" >&2; exit 1; }
+    IFS='|' read -r cat name pkg lic src desc <<< "$line"
+    printf 'Name       : %s\nCategory   : %s\nPackage    : %s\nLicense    : %s\nSource     : %s\nDescription: %s\n' \
+        "$name" "$cat" "$pkg" "$lic" "$src" "$desc"
+}
+
+develop() {
+    # Clone the upstream source code so it can be developed/branded
+    # inside the Werlist99 project, exactly the way you want it.
+    local line name src devdir slug
+    line="$(match_name "${1:-}")"
+    [ -n "$line" ] || { echo "!! unknown tool: ${1:-}" >&2; exit 1; }
+    name="$(echo "$line" | cut -d'|' -f2)"
+    src="$(echo "$line" | cut -d'|' -f5)"
+    devdir="${WERLIST99_DEV_DIR:-$HOME/werlist99-dev}"
+    slug="$(basename "$src" .git)"
+    if [ "${WERLIST99_TOOLBOX_DRYRUN:-0}" = 1 ]; then
+        echo "DRYRUN: git clone $src -> $devdir/$slug"
+    else
+        have git || { echo "!! git is required for develop" >&2; exit 1; }
+        mkdir -p "$devdir"
+        echo "== Cloning source: $src"
+        git clone --depth 1 "$src" "$devdir/$slug" \
+            || { echo "!! clone failed: $src" >&2; exit 1; }
+        echo "== Source code ready: $devdir/$slug"
+    fi
+    echo ""
+    echo "== Develop it your way (Werlist99) =="
+    echo "  1. cd $devdir/$slug"
+    echo "  2. Keep the upstream LICENSE file (it is open source - respect it)"
+    echo "  3. Brand it: grep -ri for the upstream name, replace with Werlist99"
+    echo "  4. Build it: see the project README (meson/cmake/make/qmake)"
+    echo "  5. Package it: follow the PKGBUILD pattern in packages/"
+    echo "  6. Ship it: add your version to toolbox.conf with your source URL"
+}
+
+install_one() {
+    local line pkg
+    line="$(match_name "${1:-}")"
+    [ -n "$line" ] || { echo "!! unknown tool: ${1:-}" >&2; exit 1; }
+    pkg="$(echo "$line" | cut -d'|' -f3)"
+    if [[ "$pkg" == *"(AUR)"* ]]; then
+        pkg="${pkg%% *}"
+        "$W/werlist99-aur" install "$pkg"
+    elif have pacman && pacman -Si "$pkg" >/dev/null 2>&1; then
+        sudo pacman -S --needed --noconfirm "$pkg"
+    elif have flatpak; then
+        flatpak install -y flathub "$pkg"
+    else
+        echo "!! cannot install $pkg (no pacman/flatpak found)" >&2
+        return 1
+    fi
+    echo "== Installed: $pkg"
+}
+
+case "${1:-}" in
+    categories) categories ;;
+    list)       list_cat "${2:-}" ;;
+    search)
+        [ -n "${2:-}" ] || { echo "usage: search <query>" >&2; exit 1; }
+        search "${2:-}"
+        ;;
+    info)
+        [ -n "${2:-}" ] || { echo "usage: info <name>" >&2; exit 1; }
+        info "${2:-}"
+        ;;
+    source)
+        [ -n "${2:-}" ] || { echo "usage: source <name>" >&2; exit 1; }
+        s="$(field "${2:-}" 5)"
+        [ -n "$s" ] || { echo "!! unknown tool: ${2:-}" >&2; exit 1; }
+        echo "$s"
+        ;;
+    develop)
+        [ -n "${2:-}" ] || { echo "usage: develop <name>" >&2; exit 1; }
+        develop "${2:-}"
+        ;;
+    install)
+        [ -n "${2:-}" ] || { echo "usage: install <name>" >&2; exit 1; }
+        install_one "${2:-}"
+        ;;
+    sets)
+        echo "Installable sets (one per category):"
+        categories | awk 'NR>2 {print "  " $1}'
+        echo "  usage: werlist99 toolbox install-set <set>"
+        ;;
+    install-set)
+        [ -n "${2:-}" ] || { echo "usage: install-set <set>" >&2; exit 1; }
+        grep -E "^${2}\|" "$conf" | cut -d'|' -f3 | sed 's/ (AUR)//' \
+            | xargs -r sudo pacman -S --needed --noconfirm \
+            || { echo "!! unknown set or install failed: ${2:-}" >&2; exit 1; }
+        echo "== Set installed: ${2:-}"
+        ;;
+    rofi)
+        have rofi || { echo "!! rofi not installed" >&2; exit 1; }
+        pick="$(list_cat | tail -n +2 | rofi -dmenu -i -p "Open Source Toolbox" 2>/dev/null || true)"
+        [ -n "$pick" ] || exit 0
+        name="$(echo "$pick" | awk '{print $2}')"
+        info "$name" | rofi -dmenu -p "$name" >/dev/null 2>&1 || true
+        ;;
+    *)
+        grep '^#' "$0" | sed 's/^# \{0,1\}//' | sed -n '/^Usage:/,/^$/p'
+        exit 1
+        ;;
+esac

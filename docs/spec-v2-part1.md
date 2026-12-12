@@ -1,10 +1,9 @@
 # WERLIST99 OS - COMPLETE SYSTEM SPECIFICATION V2 (Part 1: Sections 0-4)
 
-<div dir="rtl">
-
-> **المواصفات الكاملة V2** — تحل محل كل المواصفات السابقة. الأقسام 5-15 في `spec-v2-part2.md`.
-
-</div>
+> **Complete Specification V2** — supersedes all previous specifications.
+> Sections 5–15 are in `spec-v2-part2.md`.
+> ⚠️ **The base system is now Arch Linux** — see `docs/arch-base.md`
+> (it supersedes section 2).
 
 ---
 
@@ -35,8 +34,8 @@ TARGET_HARDWARE:
 
 ```yaml
 Invisibility:
-  - Linux هو الأساس، لكن المستخدم لا يراه إلا في Terminal
-  - لا رسائل تقنية، لا مصطلحات Linux للمستخدم العادي
+  - Linux is the engine, but the user only meets it in the Terminal
+  - No technical messages, no Linux jargon for the regular user
 
 Aesthetics:
   - Look: macOS (clean, rounded 12px, Inter font, shadows, translucent)

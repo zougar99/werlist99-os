@@ -1,5 +1,9 @@
 #!/bin/bash
-# werlist99-control-center - quick settings popup (Waybar click)
-# Opens the full settings app for now; future: quick-toggles panel.
+# werlist99-control-center - quick settings popup (Waybar click / Win+Q)
+# Opens the quick toggles panel; falls back to the full Settings app.
 set -euo pipefail
+W="${WERLIST99_BIN:-/usr/local/bin}"
+if [ -x "$W/werlist99-quicksettings" ]; then
+    exec "$W/werlist99-quicksettings"
+fi
 exec werlist99-settings

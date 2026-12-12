@@ -1,0 +1,96 @@
+#!/bin/bash
+#
+# werlist99-aur - curated AUR layer (docs/arch-base.md)
+# Safe, opinionated access to the Arch User Repository.
+#
+# Usage:
+#   werlist99-aur setup                install an AUR helper (yay preferred)
+#   werlist99-aur list                 curated AUR packages (from aur.conf)
+#   werlist99-aur search <query>       search the AUR
+#   werlist99-aur info <pkg>           AUR package info
+#   werlist99-aur install <pkg>        install (helper required)
+#   werlist99-aur remove <pkg>         remove
+#
+# Config: /etc/werlist99/aur.conf (curated list: name=description)
+#
+set -euo pipefail
+
+conf="${WERLIST99_AUR_CONF:-/etc/werlist99/aur.conf}"
+have() { command -v "$1" >/dev/null 2>&1; }
+
+helper() { # echo the available AUR helper
+    have yay && { echo yay; return; }
+    have paru && { echo paru; return; }
+    return 1
+}
+
+setup() {
+    if helper >/dev/null 2>&1; then
+        echo "== AUR helper already installed: $(helper)"
+        return 0
+    fi
+    have pacman || { echo "!! pacman not found (not an Arch system?)" >&2; exit 1; }
+    have makepkg || { echo "!! makepkg not found (install base-devel)" >&2; exit 1; }
+    echo "== Building yay from the AUR (no root, makepkg)"
+    local tmp
+    tmp="$(mktemp -d /tmp/werlist99-aur-XXXXXX)"
+    (
+        cd "$tmp"
+        git clone https://aur.archlinux.org/yay.git
+        cd yay
+        makepkg -si --noconfirm
+    )
+    rm -rf "$tmp"
+    echo "== AUR helper ready: $(helper)"
+}
+
+case "${1:-}" in
+    setup)
+        setup
+        ;;
+    list)
+        echo "Curated AUR packages (/etc/werlist99/aur.conf):"
+        grep -E '^[a-z0-9._+-]+=' "$conf" 2>/dev/null \
+            | sed 's/=/  —  /' | sed 's/^/  /' || echo "  (none)"
+        ;;
+    search)
+        [ -n "${2:-}" ] || { echo "usage: search <query>" >&2; exit 1; }
+        if helper >/dev/null 2>&1; then
+            "$(helper)" -Ss "${2:-}" 2>/dev/null || true
+        else
+            curl -fsS "https://aur.archlinux.org/rpc/v5/search/${2:-}?by=name-desc" 2>/dev/null \
+                | python3 -c '
+import json, sys
+try:
+    d = json.load(sys.stdin)
+    for r in d.get("results", [])[:10]:
+        print("aur/%s  %s  %s" % (r["Name"], r.get("Version", ""), r.get("Description", "")[:70]))
+except Exception:
+    pass' || echo "!! AUR search needs network or an AUR helper"
+        fi
+        ;;
+    info)
+        [ -n "${2:-}" ] || { echo "usage: info <pkg>" >&2; exit 1; }
+        curl -fsS "https://aur.archlinux.org/rpc/v5/info?arg[]=${2:-}" 2>/dev/null \
+            | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+for r in d.get("results", []):
+    for k in ("Name", "Version", "Description", "URL", "Maintainer", "LastModified"):
+        print("%-14s: %s" % (k, r.get(k, "")))
+' || { echo "!! not found: ${2:-}" >&2; exit 1; }
+        ;;
+    install)
+        [ -n "${2:-}" ] || { echo "usage: install <pkg>" >&2; exit 1; }
+        h="$(helper)" || { echo "!! no AUR helper installed (run: werlist99 aur setup)" >&2; exit 1; }
+        "$h" -S --noconfirm "${2:-}"
+        ;;
+    remove)
+        [ -n "${2:-}" ] || { echo "usage: remove <pkg>" >&2; exit 1; }
+        sudo pacman -Rns --noconfirm "${2:-}"
+        ;;
+    *)
+        grep '^#' "$0" | sed 's/^# \{0,1\}//' | sed -n '/^Usage:/,/^$/p'
+        exit 1
+        ;;
+esac

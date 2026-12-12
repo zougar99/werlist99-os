@@ -1,0 +1,45 @@
+#!/bin/bash
+#
+# werlist99-shred - secure delete (Thunar right-click + CLI)
+# Overwrites file contents before unlinking (GNU shred), plus a
+# "shred free space" mode for the paranoid.
+#
+# Usage:
+#   werlist99-shred <file> [file...]   securely delete files
+#   werlist99-shred --dir <dir>        securely delete a directory tree
+#   werlist99-shred --freespace <dir>  shred free space on the filesystem
+#
+set -euo pipefail
+
+have() { command -v "$1" >/dev/null 2>&1; }
+have shred || { echo "!! shred not installed (package coreutils)" >&2; exit 1; }
+
+case "${1:-}" in
+    --dir)
+        dir="${2:?usage: --dir <dir>}"
+        [ -d "$dir" ] || { echo "!! not a directory: $dir" >&2; exit 1; }
+        find "$dir" -type f -exec shred -u -n 3 {} + 2>/dev/null || true
+        find "$dir" -depth -type d -exec rmdir {} + 2>/dev/null || true
+        echo "== Shredded directory: $dir"
+        ;;
+    --freespace)
+        dir="${2:?usage: --freespace <dir>}"
+        [ -d "$dir" ] || { echo "!! not a directory: $dir" >&2; exit 1; }
+        echo "== Shredding free space in $dir (this can take a while)..."
+        local_tmp="$dir/.werlist99-shred-$RANDOM"
+        dd if=/dev/zero of="$local_tmp" bs=4M 2>/dev/null || true
+        shred -u -n 1 "$local_tmp" 2>/dev/null || rm -f "$local_tmp"
+        echo "== Free space shredded"
+        ;;
+    "")
+        echo "usage: werlist99-shred <file> [file...] | --dir <dir> | --freespace <dir>" >&2
+        exit 1
+        ;;
+    *)
+        for f in "$@"; do
+            [ -e "$f" ] || { echo "!! not found: $f" >&2; exit 1; }
+            shred -u -n 3 "$f"
+            echo "shredded: $f"
+        done
+        ;;
+esac

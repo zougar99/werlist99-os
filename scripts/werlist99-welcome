@@ -1,27 +1,120 @@
 #!/bin/bash
 #
-# werlist99-welcome - first-login welcome app (Qt/QML or zenity fallback)
-# Triggered once by the session on first login (flag in /etc/werlist99/first-run).
+# werlist99-welcome - first-login welcome tour (spec v2 §3.4)
+# 5 skippable screens: theme, layout preset, personality, window buttons,
+# optional software. GUI via zenity (fallback: rofi, then text).
+#
+# Usage:
+#   werlist99-welcome            run the tour (skips if already done)
+#   werlist99-welcome --force    run even if already done
+#   werlist99-welcome --reset    clear the first-run flag
+#
+# Env: WERLIST99_FIRST_RUN=<path>  override the flag file (tests)
 #
 set -euo pipefail
 
-FLAG="/etc/werlist99/first-run"
+FLAG="${WERLIST99_FIRST_RUN:-/etc/werlist99/first-run}"
+W="$(cd "$(dirname "$0")" && pwd)"
 
-# skip if already shown
-if [ -f "$FLAG" ] && [ "$(cat "$FLAG")" = "done" ]; then
-    exit 0
-fi
+have() { command -v "$1" >/dev/null 2>&1; }
 
-if command -v werlist99-welcome-gui >/dev/null 2>&1; then
-    werlist99-welcome-gui
+gui=none
+have zenity && gui=zenity
+[ "$gui" = none ] && have rofi && gui=rofi
+
+msg() { # msg <title> <text>
+    case "$gui" in
+        zenity) zenity --info --width=460 --title="$1" --text="$2" 2>/dev/null || true ;;
+        rofi)   printf '%s\n' "$2" | rofi -dmenu -p "$1" -theme-str 'window {width: 520px;}' >/dev/null 2>&1 || true ;;
+        *)      echo "== $1: $2" ;;
+    esac
+}
+
+pick() { # pick <title> <opt1> <opt2> ... -> echoes choice (first on failure)
+    local title="$1"; shift
+    case "$gui" in
+        zenity)
+            local args=()
+            for o in "$@"; do args+=(TRUE "$o"); done
+            zenity --list --radiolist --width=420 --height=320 \
+                --title="$title" --text="$title" \
+                --column="" --column="Option" "${args[@]}" \
+                2>/dev/null || echo "$1"
+            ;;
+        rofi)
+            printf '%s\n' "$@" | rofi -dmenu -p "$title" 2>/dev/null || echo "$1"
+            ;;
+        *)
+            echo "$1"
+            ;;
+    esac
+}
+
+case "${1:-}" in
+    --reset)
+        rm -f "$FLAG"
+        echo "== Welcome flag cleared"
+        exit 0
+        ;;
+    --force) ;;
+    *)
+        if [ -f "$FLAG" ] && [ "$(cat "$FLAG" 2>/dev/null)" = "done" ]; then
+            exit 0
+        fi
+        ;;
+esac
+
+echo "== Werlist99 OS welcome tour (UI: $gui)"
+
+# --- 1. Welcome + theme ---
+msg "Welcome to Werlist99 OS" \
+"Welcome to Werlist99 OS!\n\nA fast, private, beautiful system.\nLet's set it up in a few quick steps.\nEverything is optional — you can skip any step."
+theme="$(pick "Choose your theme" "Auto (follow time of day)" "Light" "Dark")"
+case "$theme" in
+    Light) "$W/werlist99-settings" --user set theme.dark false 2>/dev/null || true ;;
+    Dark)  "$W/werlist99-settings" --user set theme.dark true 2>/dev/null || true ;;
+    *)     "$W/werlist99-settings" --user set theme.dark auto 2>/dev/null || true ;;
+esac
+
+# --- 2. Layout preset ---
+layout="$(pick "Choose your desktop layout" \
+    "Hybrid (default)" "Windows 11" "macOS" "Minimal" "Gaming")"
+case "$layout" in
+    "Windows 11") "$W/werlist99-layout" set windows11 >/dev/null 2>&1 || true ;;
+    "macOS")      "$W/werlist99-layout" set macos >/dev/null 2>&1 || true ;;
+    "Minimal")    "$W/werlist99-layout" set minimal >/dev/null 2>&1 || true ;;
+    "Gaming")     "$W/werlist99-layout" set gaming >/dev/null 2>&1 || true ;;
+    *)            "$W/werlist99-layout" set hybrid >/dev/null 2>&1 || true ;;
+esac
+
+# --- 3. Keyboard personality ---
+personality="$(pick "Keyboard personality" "Windows shortcuts" "macOS shortcuts" "Linux shortcuts")"
+"$W/werlist99-settings" --user set keyboard.personality "$personality" 2>/dev/null || true
+
+# --- 4. Window buttons ---
+buttons="$(pick "Window button position" "Right (Windows style)" "Left (macOS style)")"
+"$W/werlist99-settings" --user set windows.buttons "$buttons" 2>/dev/null || true
+
+# --- 5. Optional software ---
+extra="$(pick "Optional software" \
+    "Skip (nothing extra)" "Multimedia codecs" "Microsoft fonts" "Development tools")"
+case "$extra" in
+    Skip*) ;;
+    *)
+        if have sudo && have pacman; then
+            msg "Optional software" "Installing extras will be available after first boot:\n  werlist99 store install <package>"
+        fi
+        ;;
+esac
+
+# --- done ---
+msg "All done!" "You are all set.\n\nEverything can be changed later:\n  Settings app  ·  werlist99 settings  ·  werlist99 layout"
+
+if [ -w "$(dirname "$FLAG")" ] 2>/dev/null || [ "$(id -u)" = 0 ]; then
+    mkdir -p "$(dirname "$FLAG")"
+    echo "done" > "$FLAG"
 else
-    # fallback: text tour via zenity/qarma/yad
-    zenity --info --width=460 --text="Welcome to Werlist99 OS" \
-        --ok-label="Continue" 2>/dev/null || true
-    zenity --question --width=460 \
-        --text="Choose layout:\n\nHybrid (default)\nWindows 11\nmacOS\nMinimal" \
-        --ok-label="Hybrid" --cancel-label="Windows 11" 2>/dev/null || true
+    mkdir -p "$(dirname "$FLAG")" 2>/dev/null && echo "done" > "$FLAG" 2>/dev/null \
+        || echo "!! cannot write $FLAG (run as root once to mark done)" >&2
 fi
-
-echo "done" | sudo tee "$FLAG" >/dev/null
 echo "== Welcome tour finished"

@@ -12,9 +12,9 @@
 
 ## Switching
 ```bash
-werlist99-layout set hybrid       # GUI: Settings → Personalization → Layout
+werlist99-layout set hybrid          # GUI: Settings -> Personalization -> Layout
 werlist99-layout list
-werlist99-layout get
+werlist99-layout current
 ```
 
 The current preset is stored in

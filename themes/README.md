@@ -5,7 +5,7 @@
 | `gtk/Werlist99`      | GTK3/GTK4 widgets | scaffold |
 | `qt/Werlist99.kvantum` | Qt5/6 widgets (Kvantum) | scaffold |
 | `icons/Werlist99`    | icon theme (base: Papirus) | scaffold |
-| `plymouth/werlist99` | boot splash (already wired to live-build) | active |
+| `plymouth/werlist99` | boot splash (already wired to the archiso build) | active |
 
 ## Pipeline
 `scripts/make-branding.sh` generates: logo (.svg→.png set), GRUB background,

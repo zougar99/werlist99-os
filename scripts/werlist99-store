@@ -1,0 +1,121 @@
+#!/bin/bash
+#
+# werlist99-store - unified app store (CLI + rofi front-end)
+# One interface over pacman, Flatpak and AUR helpers.
+#
+# Usage:
+#   werlist99-store search <query>       search pacman + flatpak + AUR
+#   werlist99-store info <pkg>           package details
+#   werlist99-store install <pkg>        install (pacman; falls back to flatpak/AUR)
+#   werlist99-store remove <pkg>         remove
+#   werlist99-store list [query]         installed packages
+#   werlist99-store update               update everything
+#   werlist99-store flatpak <query>      search Flatpak only
+#   werlist99-store aur <query>          search AUR only
+#   werlist99-store rofi                 interactive picker
+#
+# Config: /etc/werlist99/store.conf
+#
+set -euo pipefail
+
+conf="${WERLIST99_STORE_CONF:-/etc/werlist99/store.conf}"
+W="${WERLIST99_BIN:-/usr/local/bin}"
+have() { command -v "$1" >/dev/null 2>&1; }
+
+MAX_RESULTS="$(grep -E '^MAX_RESULTS=' "$conf" 2>/dev/null | cut -d= -f2- || echo 8)"
+ENABLE_AUR="$(grep -E '^ENABLE_AUR=' "$conf" 2>/dev/null | cut -d= -f2- || echo true)"
+
+search_all() {
+    local q="$1"
+    echo "== Results for: $q"
+    # curated toolbox catalog first (license + source known)
+    if [ -r "${WERLIST99_TOOLBOX_CONF:-/etc/werlist99/toolbox.conf}" ]; then
+        echo "-- toolbox (curated open source)"
+        grep -iE '^[a-z-]+\|' "${WERLIST99_TOOLBOX_CONF:-/etc/werlist99/toolbox.conf}" \
+            | grep -iE "$q" | head -"$MAX_RESULTS" \
+            | awk -F'|' '{printf "  %s (%s, %s)\n", $2, $3, $4}' || true
+    fi
+    if have pacman; then
+        echo "-- pacman (official repos)"
+        pacman -Ss --noconfirm "$q" 2>/dev/null | head -"$MAX_RESULTS" || true
+    fi
+    if have flatpak; then
+        echo "-- flatpak"
+        flatpak search "$q" 2>/dev/null | head -"$MAX_RESULTS" || true
+    fi
+    if [ "$ENABLE_AUR" = true ] && have yay; then
+        echo "-- AUR (yay)"
+        yay -Ss "$q" 2>/dev/null | head -"$MAX_RESULTS" || true
+    elif [ "$ENABLE_AUR" = true ] && have paru; then
+        echo "-- AUR (paru)"
+        paru -Ss "$q" 2>/dev/null | head -"$MAX_RESULTS" || true
+    fi
+}
+
+install_pkg() {
+    local pkg="$1"
+    if have pacman && pacman -Si "$pkg" >/dev/null 2>&1; then
+        sudo pacman -S --needed --noconfirm "$pkg"
+    elif have flatpak && flatpak search "$pkg" 2>/dev/null | grep -q "$pkg"; then
+        flatpak install -y flathub "$pkg"
+    elif [ "$ENABLE_AUR" = true ] && { have yay || have paru; }; then
+        local h=yay; have yay || h=paru
+        "$h" -S --noconfirm "$pkg"
+    else
+        echo "!! package not found in pacman/flatpak/AUR: $pkg" >&2
+        return 1
+    fi
+}
+
+case "${1:-}" in
+    search)
+        [ -n "${2:-}" ] || { echo "usage: search <query>" >&2; exit 1; }
+        search_all "$2"
+        ;;
+    info)
+        [ -n "${2:-}" ] || { echo "usage: info <pkg>" >&2; exit 1; }
+        pacman -Si "${2:-}" 2>/dev/null || pacman -Qi "${2:-}" 2>/dev/null \
+            || flatpak info "${2:-}" 2>/dev/null \
+            || { echo "!! not found: ${2:-}" >&2; exit 1; }
+        ;;
+    install)
+        [ -n "${2:-}" ] || { echo "usage: install <pkg>" >&2; exit 1; }
+        install_pkg "$2"
+        ;;
+    remove)
+        [ -n "${2:-}" ] || { echo "usage: remove <pkg>" >&2; exit 1; }
+        if have pacman && pacman -Qi "$2" >/dev/null 2>&1; then
+            sudo pacman -Rns --noconfirm "$2"
+        else
+            flatpak uninstall -y "$2"
+        fi
+        ;;
+    list)
+        pacman -Qe 2>/dev/null | grep -i "${2:-}" || flatpak list 2>/dev/null | grep -i "${2:-}" || true
+        ;;
+    update)
+        sudo pacman -Syu --noconfirm
+        have flatpak && flatpak update -y || true
+        "$W/werlist99-debrand" >/dev/null 2>&1 || true
+        echo "== Store: everything updated"
+        ;;
+    flatpak)
+        [ -n "${2:-}" ] || { echo "usage: flatpak <query>" >&2; exit 1; }
+        flatpak search "$2" 2>/dev/null | head -"$MAX_RESULTS" || echo "!! flatpak not installed"
+        ;;
+    aur)
+        [ -n "${2:-}" ] || { echo "usage: aur <query>" >&2; exit 1; }
+        "$W/werlist99-aur" search "$2" || true
+        ;;
+    rofi)
+        command -v rofi >/dev/null 2>&1 || { echo "!! rofi not installed" >&2; exit 1; }
+        q="$(rofi -dmenu -p "Search apps" </dev/null 2>/dev/null || true)"
+        [ -n "$q" ] || exit 0
+        pkg="$(search_all "$q" | grep -oE '^[a-z0-9._+-]+' | sort -u | rofi -dmenu -p "Install" 2>/dev/null || true)"
+        [ -n "$pkg" ] && install_pkg "$pkg"
+        ;;
+    *)
+        grep '^#' "$0" | sed 's/^# \{0,1\}//' | sed -n '/^Usage:/,/^$/p'
+        exit 1
+        ;;
+esac

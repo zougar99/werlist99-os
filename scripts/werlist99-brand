@@ -1,0 +1,84 @@
+#!/bin/bash
+#
+# werlist99-brand - Rebrand a cloned upstream tool as Werlist99
+# Companion of `werlist99 toolbox develop`: after cloning a source tree,
+# run this to replace upstream brand strings with Werlist99 naming.
+#
+# Usage:
+#   werlist99-brand <srcdir> <from-pattern> [--to NAME] [--dry-run]
+#   werlist99-brand <srcdir> --logos <dir> [--dry-run]
+#
+#   <srcdir>        cloned source tree (e.g. ~/werlist99-dev/gimp)
+#   <from-pattern>  grep -i pattern of the upstream name (e.g. "gimp", "Acme")
+#   --to NAME       replacement text (default: Werlist99)
+#   --logos <dir>   copy logo files from DIR over same-named files in <srcdir>
+#   --dry-run       show what would change, change nothing
+#
+# After branding: build the project (its README), then package with the
+# PKGBUILD pattern in packages/, and add your version to toolbox.conf.
+# Keep the upstream LICENSE file - it is open source, respect it.
+#
+set -euo pipefail
+
+TO="Werlist99"
+DRY=0
+LOGOS=""
+SRC=""
+FROM=""
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --to)     TO="${2:-}"; shift 2 ;;
+        --dry-run) DRY=1; shift ;;
+        --logos)  LOGOS="${2:-}"; shift 2 ;;
+        -*) echo "!! unknown option: $1" >&2; exit 1 ;;
+        *)
+            if [ -z "$SRC" ]; then SRC="$1"
+            elif [ -z "$FROM" ]; then FROM="$1"
+            else echo "!! unexpected argument: $1" >&2; exit 1; fi
+            shift ;;
+    esac
+done
+
+[ -n "$SRC" ] && [ -d "$SRC" ] \
+    || { echo "usage: werlist99-brand <srcdir> <from-pattern> [--to NAME] [--dry-run] [--logos DIR]" >&2; exit 1; }
+[ -n "$FROM" ] || [ -n "$LOGOS" ] \
+    || { echo "!! provide <from-pattern> and/or --logos" >&2; exit 1; }
+
+files=0; subs=0
+
+if [ -n "$FROM" ]; then
+    # text files containing the upstream name (case-insensitive, skip .git)
+    while IFS= read -r f; do
+        n=$(grep -io -- "$FROM" "$f" | wc -l)
+        files=$((files + 1))
+        subs=$((subs + n))
+        if [ "$DRY" = 1 ]; then
+            echo "DRYRUN: $f ($n replacement(s))"
+        else
+            sed -i "s/$FROM/$TO/Ig" "$f"
+            echo "branded: $f ($n replacement(s))"
+        fi
+    done < <(grep -rilI -- "$FROM" "$SRC" 2>/dev/null | grep -v '/\.git/' || true)
+fi
+
+logos=0
+if [ -n "$LOGOS" ]; then
+    [ -d "$LOGOS" ] || { echo "!! logos dir not found: $LOGOS" >&2; exit 1; }
+    while IFS= read -r icon; do
+        base="$(basename "$icon")"
+        while IFS= read -r target; do
+            logos=$((logos + 1))
+            if [ "$DRY" = 1 ]; then
+                echo "DRYRUN: logo $base -> $target"
+            else
+                cp "$icon" "$target"
+                echo "logo: $target"
+            fi
+        done < <(find "$SRC" -name "$base" -not -path '*/.git/*' 2>/dev/null || true)
+    done < <(find "$LOGOS" -maxdepth 1 -type f 2>/dev/null || true)
+fi
+
+echo "== Branding summary: $files file(s), $subs replacement(s), $logos logo(s)"
+[ "$DRY" = 1 ] && echo "== Dry run - nothing changed"
+exit 0

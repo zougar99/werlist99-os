@@ -1,0 +1,164 @@
+# Maintainer: Werlist99 Project <https://github.com/zougar99/werlist99-os>
+# Werlist99 OS base package: CLI suite, configs, systemd units, branding.
+pkgname=werlist99-base
+pkgver=1.0
+pkgrel=1
+pkgdesc="Werlist99 OS base system: CLI suite, /etc/werlist99 configs, units, branding"
+arch=('any')
+url="https://github.com/zougar99/werlist99-os"
+license=('GPL-3.0-only')
+depends=('bash' 'python' 'jq' 'systemd')
+optdepends=(
+  'snapper: snapshots + rollback'
+  'btrfs-progs: btrfs filesystem support'
+  'earlyoom: responsive OOM handling'
+  'zram-generator: zram swap'
+  'nftables: firewall presets'
+  'greetd: Wayland session login'
+)
+source=("werlist99-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+backup=(
+  'etc/mkinitcpio.conf'
+  'etc/default/grub'
+  'etc/werlist99/features.conf'
+)
+
+package() {
+  local root="$srcdir"
+
+  # ---- CLI suite → /usr/local/bin ----
+  install -d "$pkgdir/usr/local/bin"
+  local s
+  for s in "$root"/scripts/*; do
+    [ -f "$s" ] || continue
+    install -Dm755 "$s" "$pkgdir/usr/local/bin/$(basename "$s")"
+  done
+
+  # ---- /etc/werlist99 feature + system configs ----
+  install -d "$pkgdir/etc/werlist99"
+  cp -a "$root/build/archiso/airootfs/etc/werlist99/." "$pkgdir/etc/werlist99/"
+  install -m 600 "$root/build/archiso/airootfs/etc/werlist99/format.pass" \
+    "$pkgdir/etc/werlist99/format.pass" 2>/dev/null || true
+  install -Dm644 "$root/configs/layouts.json" "$pkgdir/etc/werlist99/layouts.json"
+  # full layout themes (waybar config + style per preset)
+  if [ -d "$root/configs/layouts" ]; then
+      install -d "$pkgdir/usr/share/werlist99/layouts"
+      cp -a "$root/configs/layouts/." "$pkgdir/usr/share/werlist99/layouts/"
+  fi
+
+  # ---- systemd units ----
+  install -d "$pkgdir/usr/lib/systemd/system" "$pkgdir/usr/lib/systemd/user"
+  cp -a "$root/build/archiso/airootfs/etc/systemd/system/." "$pkgdir/usr/lib/systemd/system/"
+  rm -f "$pkgdir/usr/lib/systemd/system/"*.wants 2>/dev/null || true
+  cp -a "$root/build/archiso/airootfs/etc/systemd/user/." "$pkgdir/usr/lib/systemd/user/" 2>/dev/null || true
+  cp -a "$root/build/archiso/airootfs/etc/systemd/journald.conf.d" "$pkgdir/etc/systemd/" 2>/dev/null || true
+  cp -a "$root/build/archiso/airootfs/etc/systemd/system.conf.d" "$pkgdir/etc/systemd/" 2>/dev/null || true
+
+  # ---- unit enablement (declarative; identical on ISO + installed systems) ----
+  local wants="$pkgdir/etc/systemd/system/multi-user.target.wants"
+  mkdir -p "$wants"
+  # third-party units live in /usr/lib/systemd/system, ours in /etc/systemd/system
+  local unit
+  for unit in greetd.service dbus.service earlyoom.service nftables.service \
+              snapper-timeline.timer cups.socket bluetooth.socket; do
+    ln -sf "/usr/lib/systemd/system/$unit" "$wants/$unit"
+  done
+  for unit in werlist99-greetd-setup.service werlist99-gaming-monitor.service \
+              werlist99-bootguard.service werlist99-autonight.timer \
+              werlist99-screen-time.timer werlist99-child-quota.timer; do
+    ln -sf "/etc/systemd/system/$unit" "$wants/$unit"
+  done
+  # hide-console runs at shutdown/reboot/halt (per its own [Install])
+  for t in shutdown reboot halt; do
+    mkdir -p "$pkgdir/etc/systemd/system/${t}.target.wants"
+    ln -sf /etc/systemd/system/hide-console.service \
+      "$pkgdir/etc/systemd/system/${t}.target.wants/hide-console.service"
+  done
+  # we use earlyoom; keep systemd-oomd off. free tty1 for greetd.
+  ln -sf /dev/null "$pkgdir/etc/systemd/system/systemd-oomd.service"
+  ln -sf /dev/null "$pkgdir/etc/systemd/system/getty@tty1.service"
+  mkdir -p "$pkgdir/etc/systemd/system/greetd.service.d"
+  printf '[Install]\nWantedBy=multi-user.target\n' \
+    > "$pkgdir/etc/systemd/system/greetd.service.d/93-werlist99-enable.conf"
+
+  # ---- defaults / sysctl / nftables / earlyoom / grub ----
+  install -Dm644 "$root/build/archiso/airootfs/etc/nftables.conf" "$pkgdir/etc/nftables.conf"
+  install -Dm644 "$root/build/archiso/airootfs/etc/sysctl.d/99-werlist99.conf" "$pkgdir/etc/sysctl.d/99-werlist99.conf"
+  install -Dm644 "$root/build/archiso/airootfs/etc/default/earlyoom" "$pkgdir/etc/default/earlyoom"
+  install -Dm644 "$root/build/archiso/airootfs/etc/default/grub.d/werlist99.cfg" "$pkgdir/etc/default/grub.d/werlist99.cfg"
+  install -Dm644 /dev/stdin "$pkgdir/etc/default/grub" <<'EOF'
+GRUB_DEFAULT=saved
+GRUB_TIMEOUT=5
+GRUB_DISTRIBUTOR="Werlist99"
+GRUB_CMDLINE_LINUX_DEFAULT="quiet splash loglevel=0 rd.udev.log_level=0 vt.global_cursor_default=0 systemd.show_status=0 mitigations=auto"
+GRUB_CMDLINE_LINUX=""
+GRUB_SAVEDEFAULT=true
+EOF
+
+  # ---- plymouth theme + activation ----
+  install -d "$pkgdir/usr/share/plymouth/themes/werlist99"
+  cp -a "$root/build/archiso/airootfs/usr/share/plymouth/themes/werlist99/." \
+    "$pkgdir/usr/share/plymouth/themes/werlist99/"
+  install -Dm644 /dev/stdin "$pkgdir/etc/plymouth/plymouthd.conf" <<'EOF'
+[Daemon]
+Theme=werlist99
+ShowDelay=0
+EOF
+
+  # ---- mkinitcpio with plymouth hook (splash) ----
+  install -Dm644 /dev/stdin "$pkgdir/etc/mkinitcpio.conf" <<'EOF'
+MODULES=()
+BINARIES=()
+FILES=()
+HOOKS=(base udev plymouth autodetect microcode modconf kms keyboard keymap consolefont block filesystems fsck)
+EOF
+
+  # ---- settings defaults + desktop entry + logo ----
+  install -Dm644 "$root/build/archiso/airootfs/usr/share/werlist99/settings.defaults" \
+    "$pkgdir/usr/share/werlist99/settings.defaults"
+  install -Dm644 "$root/build/archiso/airootfs/usr/share/applications/werlist99-terminal.desktop" \
+    "$pkgdir/usr/share/applications/werlist99-terminal.desktop"
+  install -Dm644 "$root/build/archiso/airootfs/usr/share/pixmaps/werlist99-logo.svg" \
+    "$pkgdir/usr/share/pixmaps/werlist99-logo.svg"
+
+  # ---- skel (live user + new users) ----
+  cp -a "$root/build/archiso/airootfs/etc/skel" "$pkgdir/etc/"
+
+  # ---- file manager actions + sysctl neighbours ----
+  install -Dm644 "$root/build/archiso/airootfs/etc/xdg/Thunar/uca.xml" "$pkgdir/etc/xdg/Thunar/uca.xml"
+
+  # ---- calamares branding/config (installer) ----
+  cp -a "$root/build/archiso/airootfs/etc/calamares" "$pkgdir/etc/"
+
+  # ---- browser hardening (de-branded, no telemetry) ----
+  install -Dm644 /dev/stdin "$pkgdir/etc/firefox/policies/policies.json" <<'EOF'
+{
+  "policies": {
+    "Homepage": { "URL": "about:blank" },
+    "DisableTelemetry": true,
+    "DisableFirefoxAccounts": true,
+    "EnableTrackingProtection": { "Value": true, "Locked": false },
+    "OverrideFirstRunPage": "",
+    "OverridePostUpdatePage": "",
+    "NewTabPage": false
+  }
+}
+EOF
+
+  # ---- identity ----
+  install -Dm644 /dev/stdin "$pkgdir/etc/werlist99-release" <<EOF
+NAME="Werlist99 OS"
+VERSION="${pkgver}"
+CODENAME="Atlas"
+BASE="Arch Linux"
+BUILD_URL="https://github.com/zougar99/werlist99-os"
+EOF
+}
+
+post_install() {
+  # greeter user for greetd (live + installed)
+  id greeter >/dev/null 2>&1 || \
+    useradd --system --create-home --shell /bin/bash --groups video,input greeter 2>/dev/null || true
+  echo "==> Werlist99 OS base installed (GPL-3.0 — https://github.com/zougar99/werlist99-os)"
+}

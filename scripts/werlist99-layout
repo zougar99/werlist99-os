@@ -10,7 +10,7 @@
 
 set -euo pipefail
 
-LAYOUTS="/etc/werlist99/layouts.json"
+LAYOUTS="${WERLIST99_LAYOUTS:-/etc/werlist99/layouts.json}"
 STATE="${XDG_CONFIG_HOME:-$HOME/.config}/werlist99/layout.current"
 WAYBAR_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/waybar"
 
@@ -36,12 +36,21 @@ EOF
         ;;
 
     get|current)
-        cat "$STATE" 2>/dev/null || echo hybrid
+        current=$(cat "$STATE" 2>/dev/null || echo hybrid)
+        if [ "$current" = nova ]; then
+            echo "hybrid"
+        else
+            echo "$current"
+        fi
         ;;
 
     set)
         name="${2:-}"
-        if ! [[ " ${VALID[*]} " =~ " $name " ]]; then
+        valid=0
+        for v in "${VALID[@]}"; do
+            [ "$v" = "$name" ] && { valid=1; break; }
+        done
+        if [ "$valid" != "1" ]; then
             echo "Unknown layout: $name" >&2
             echo "Valid: ${VALID[*]}" >&2
             exit 1
@@ -49,6 +58,27 @@ EOF
 
         mkdir -p "$(dirname "$STATE")"
         echo "$name" > "$STATE"
+
+        # full layout theme (waybar config + style) takes precedence over
+        # the generated config below. Look in /usr/share, /etc, then env dir.
+        THEME=""
+        for d in "${WERLIST99_LAYOUTS_DIR:-/usr/share/werlist99/layouts}" \
+                 /usr/share/werlist99/layouts /etc/werlist99/layouts; do
+            if [ -f "$d/$name/waybar/config" ]; then
+                THEME="$d/$name/waybar"
+                break
+            fi
+        done
+        if [ -n "$THEME" ]; then
+            mkdir -p "$WAYBAR_DIR"
+            cp "$THEME/config" "$WAYBAR_DIR/config"
+            [ -f "$THEME/style.css" ] && cp "$THEME/style.css" "$WAYBAR_DIR/style.css"
+            if command -v waybar >/dev/null 2>&1; then
+                pkill -SIGUSR2 waybar 2>/dev/null || true
+            fi
+            echo "Layout set: $name (theme: $THEME)"
+            exit 0
+        fi
 
         # persist active marker in layouts.json for `werlist99 status`
         python3 - "$LAYOUTS" "$name" <<'EOF'
@@ -61,6 +91,10 @@ json.dump(d, open(p, "w"), indent=2, ensure_ascii=False)
 EOF
 
         # regenerate waybar config from layout preset (best effort)
+        echo "!! WARNING: no full theme found for '$name' - falling back to a" >&2
+        echo "!! generated waybar config (module lists only; widgets/dock/media" >&2
+        echo "!! are NOT included). Prefer a full theme dir under" >&2
+        echo "!! /usr/share/werlist99/layouts/$name/waybar/ (see configs/layouts/)." >&2
         if command -v waybar >/dev/null 2>&1 && [ -d "$WAYBAR_DIR" ]; then
             python3 - "$LAYOUTS" "$name" "$WAYBAR_DIR" <<'EOF'
 import json, sys, os

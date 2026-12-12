@@ -1,0 +1,26 @@
+# Werlist99 OS - pacman configuration (archiso build + shipped to image)
+# @REPO@ is replaced by build.sh with the local package repo path.
+
+[options]
+HoldPkg     = pacman glibc
+Architecture = auto
+Color
+CheckSpace
+VerbosePkgLists
+ParallelDownloads = 8
+SigLevel    = Required DatabaseOptional
+LocalFileSigLevel = Optional
+
+# Werlist99 local repository (built packages: werlist99-base, -settings, metas)
+[werlist99]
+SigLevel = Optional TrustAll
+Server = @REPO@
+
+[core]
+Include = /etc/pacman.d/mirrorlist
+
+[extra]
+Include = /etc/pacman.d/mirrorlist
+
+[multilib]
+Include = /etc/pacman.d/mirrorlist

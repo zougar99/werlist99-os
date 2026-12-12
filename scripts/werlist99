@@ -7,7 +7,8 @@
 #   werlist99 <command> [options]
 #
 # Commands:
-#   layout  list|set <name>|current   switch layout preset
+#   layout  list|set <name>|current   switch layout preset (hybrid/windows11/
+#                                     macos/minimal/gaming)
 #   mode    gaming on|off|auto|status  Gaming Mode
 #   bg      list|suspend|resume|kill|suspend-all|resume-all|auto on|off
 #   passwd  login|format|sudo|type      password manager
@@ -26,7 +27,23 @@
 #   sandbox status|run|on|off                  App sandboxing
 #   touch status|tablet|keyboard               Touch & stylus support
 #   wallpaper-video set|pause|reset            Video wallpaper
-#   update                              full system update (+pre-update snapshot)
+#   migrate detect|files|bookmarks|all         Windows Migration Assistant
+#   dnd    on|off|status|toggle                Do Not Disturb
+#   firewall home|public|strict|status|show    Firewall presets
+#   private [browser]|status                   Private browsing session
+#   battery status|limit|slow|apply            Battery care
+#   store  search|install|remove|update|rofi   Unified app store
+#   toolbox list|search|info|source|install    Open Source Toolbox catalog
+#   aur    setup|list|search|install           Curated AUR layer
+#   quicksettings [action]|--list              Quick settings panel (Win+Q)
+#   shortcuts [--print]                        Keyboard cheat-sheet (Win+H)
+#   record start|stop|toggle|status            Screen recorder (Win+R)
+#   launch <1-9>                               Pinned app launcher (Win+1..9)
+#   power  status|performance|balanced|saver   Power profiles
+#   shred  <files>|--dir|--freespace           Secure delete
+#   mirrors rank|apply|backup|restore|status   Smart mirrors
+#   update                              Werlist99 suite update (GitHub releases)
+#   update-check                        news + available updates (read-only)
 #   snapshot create|list|restore|delete
 #   clean                               autoremove + journal vacuum + cache trim
 #   backup                              btrfs send|receive to $BACKUP_DIR
@@ -43,40 +60,60 @@ VERSION="1.0 Atlas"
 CMD="${1:-}"
 shift || true
 
+# resolve sibling scripts next to this router (repo checkout or /usr/local/bin)
+BINDIR="$(cd "$(dirname "$0")" && pwd)"
+
 case "$CMD" in
-    layout)   exec /usr/local/bin/werlist99-layout "$@" ;;
-    mode)     exec /usr/local/bin/werlist99-mode "$@" ;;
-    bg)       exec /usr/local/bin/werlist99-bg "$@" ;;
-    passwd)   exec /usr/local/bin/werlist99-password "$@" ;;
-    format)   exec /usr/local/bin/werlist99-format "$@" ;;
-    settings) exec /usr/local/bin/werlist99-settings "$@" ;;
-    features) exec /usr/local/bin/werlist99-features "$@" ;;
-    focus)    exec /usr/local/bin/werlist99-focus "$@" ;;
-    child)    exec /usr/local/bin/werlist99-child "$@" ;;
-    night)    exec /usr/local/bin/werlist99-autonight "$@" ;;
-    screentime) exec /usr/local/bin/werlist99-screen-time "$@" ;;
-    clipboard)  exec /usr/local/bin/werlist99-clipboard "$@" ;;
-    bandwidth)  exec /usr/local/bin/werlist99-bandwidth "$@" ;;
-    vault)      exec /usr/local/bin/werlist99-vault "$@" ;;
-    privacy)    exec /usr/local/bin/werlist99-privacy "$@" ;;
-    ask|assistant) exec /usr/local/bin/werlist99-ask "$@" ;;
-    boot)       exec /usr/local/bin/werlist99-boot "$@" ;;
-    sandbox)    exec /usr/local/bin/werlist99-sandbox "$@" ;;
-    touch)      exec /usr/local/bin/werlist99-touch "$@" ;;
-    wallpaper-video|videowp) exec /usr/local/bin/werlist99-wallpaper-video "$@" ;;
-    bus)        exec /usr/local/bin/werlist99-bus "$@" ;;
+    layout)   exec "$BINDIR/werlist99-layout" "$@" ;;
+    mode)     exec "$BINDIR/werlist99-mode" "$@" ;;
+    bg)       exec "$BINDIR/werlist99-bg" "$@" ;;
+    passwd)   exec "$BINDIR/werlist99-password" "$@" ;;
+    format)   exec "$BINDIR/werlist99-format" "$@" ;;
+    settings) exec "$BINDIR/werlist99-settings" "$@" ;;
+    features) exec "$BINDIR/werlist99-features" "$@" ;;
+    focus)    exec "$BINDIR/werlist99-focus" "$@" ;;
+    child)    exec "$BINDIR/werlist99-child" "$@" ;;
+    night)    exec "$BINDIR/werlist99-autonight" "$@" ;;
+    screentime) exec "$BINDIR/werlist99-screen-time" "$@" ;;
+    clipboard)  exec "$BINDIR/werlist99-clipboard" "$@" ;;
+    bandwidth)  exec "$BINDIR/werlist99-bandwidth" "$@" ;;
+    vault)      exec "$BINDIR/werlist99-vault" "$@" ;;
+    privacy)    exec "$BINDIR/werlist99-privacy" "$@" ;;
+    ask|assistant) exec "$BINDIR/werlist99-ask" "$@" ;;
+    boot)       exec "$BINDIR/werlist99-boot" "$@" ;;
+    sandbox)    exec "$BINDIR/werlist99-sandbox" "$@" ;;
+    touch)      exec "$BINDIR/werlist99-touch" "$@" ;;
+    wallpaper-video|videowp) exec "$BINDIR/werlist99-wallpaper-video" "$@" ;;
+    migrate)    exec "$BINDIR/werlist99-migrate" "$@" ;;
+    dnd)        exec "$BINDIR/werlist99-dnd" "$@" ;;
+    firewall)   exec "$BINDIR/werlist99-firewall" "$@" ;;
+    private)    exec "$BINDIR/werlist99-private" "$@" ;;
+    battery)    exec "$BINDIR/werlist99-battery" "$@" ;;
+    store)      exec "$BINDIR/werlist99-store" "$@" ;;
+    aur)        exec "$BINDIR/werlist99-aur" "$@" ;;
+    quicksettings|qs) exec "$BINDIR/werlist99-quicksettings" "$@" ;;
+    shortcuts)  exec "$BINDIR/werlist99-shortcuts" "$@" ;;
+    record)     exec "$BINDIR/werlist99-record" "$@" ;;
+    launch)     exec "$BINDIR/werlist99-launch" "$@" ;;
+    power)      exec "$BINDIR/werlist99-power" "$@" ;;
+    shred)      exec "$BINDIR/werlist99-shred" "$@" ;;
+    mirrors)    exec "$BINDIR/werlist99-mirrors" "$@" ;;
+    toolbox)    exec "$BINDIR/werlist99-toolbox" "$@" ;;
+    docs)       exec "$BINDIR/werlist99-docs" "$@" ;;
+    bus)        exec "$BINDIR/werlist99-bus" "$@" ;;
 
     update)
-        /usr/local/bin/werlist99-snapshot "u-$(date +%Y%m%d)" || true
-        sudo apt-get update && sudo apt-get upgrade -y
+        "$BINDIR/werlist99-snapshot" "u-$(date +%Y%m%d)" || true
+        sudo pacman -Syu --noconfirm
         if command -v flatpak >/dev/null 2>&1; then flatpak update -y || true; fi
+        "$BINDIR/werlist99-debrand" >/dev/null 2>&1 || true
         echo "== Update complete"
         ;;
 
     snapshot)
         sub="${1:-create}"
         case "$sub" in
-            create)  exec /usr/local/bin/werlist99-snapshot "${2:-manual-$(date +%Y%m%d-%H%M)}" ;;
+            create)  exec "$BINDIR/werlist99-snapshot" "${2:-manual-$(date +%Y%m%d-%H%M)}" ;;
             list)    sudo snapper -c root list ;;
             restore) sudo snapper -c root rollback "${2:?usage: snapshot restore <num>}" ;;
             delete)  sudo snapper -c root delete "${2:?usage: snapshot delete <num>}" ;;
@@ -85,8 +122,8 @@ case "$CMD" in
         ;;
 
     clean)
-        sudo apt-get autoremove --purge -y || true
-        sudo apt-get clean || true
+        sudo pacman -Rns "$(pacman -Qdtq 2>/dev/null)" --noconfirm 2>/dev/null || true
+        sudo pacman -Sc --noconfirm || true
         sudo journalctl --vacuum-time=7d || true
         find "$HOME/.cache" -type f -atime +30 -delete 2>/dev/null || true
         echo "== Clean complete"
@@ -132,11 +169,11 @@ case "$CMD" in
             systemctl --failed --no-legend 2>/dev/null | sed 's/^/          /'
         fi
         # updates
-        UPDATES=$(apt list --upgradable 2>/dev/null | grep -c upgradable || true)
+        UPDATES=$(checkupdates 2>/dev/null | wc -l || true)
         [ "$UPDATES" -gt 0 ] && echo "Updates:  !!  ${UPDATES} upgradable (werlist99 update)" \
                               || echo "Updates:  OK  system up to date"
         # services
-        for svc in zramswap earlyoom ble-ensure snapper-timeline apt-daily.timer; do
+        for svc in zramswap earlyoom bluetooth.socket snapper-timeline.timer reflector.timer; do
             [ "$(systemctl is-active "$svc" 2>/dev/null)" = "active" ] \
                 && st="OK" || st="!!"
             printf "%-9s %-30s %s\n" "$st" "$svc" "$(systemctl is-active "$svc" 2>/dev/null || echo inactive)"
@@ -174,7 +211,7 @@ EOF
         echo "GPU:         $(lspci | grep -iE 'vga|3d' | head -1 | cut -d: -f3 | sed 's/^ //')"
         echo "Disk:        $(df -h / | awk 'NR==2{print $3 " / " $2}')"
         echo "Layout:      $(cat "$HOME/.config/werlist99/layout.current" 2>/dev/null || echo hybrid)"
-        echo "Gaming Mode: $(werlist99-mode gaming status 2>/dev/null)"
+        echo "Gaming Mode: $("$BINDIR/werlist99-mode" gaming status 2>/dev/null)"
         echo "Snapshots:   $(snapper -c root list --columns number 2>/dev/null | tail -n +3 | wc -l)"
         ;;
 
@@ -183,6 +220,6 @@ EOF
         ;;
 
     help|*)
-        grep '^#' "$0" | sed 's/^# \{0,1\}//' | sed -n '/^Usage:/,/^$/p'
+        grep '^#' "$0" | sed 's/^# \{0,1\}//' | sed -n '/^Usage:/,$p'
         ;;
 esac

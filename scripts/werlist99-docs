@@ -1,0 +1,61 @@
+#!/bin/bash
+#
+# werlist99-docs - Offline documentation browser
+# Shows the Werlist99 docs shipped with the system (no internet needed).
+#
+# Usage:
+#   werlist99-docs                    list documents
+#   werlist99-docs <name>             show one document (e.g. open-source-tools)
+#   werlist99-docs search <query>     search all docs
+#   werlist99-docs rofi               interactive picker (rofi/dmenu)
+#
+# Env: WERLIST99_DOCS_DIR   override docs directory (tests)
+#
+set -euo pipefail
+
+DOC_DIR="${WERLIST99_DOCS_DIR:-}"
+if [ -z "$DOC_DIR" ]; then
+    if [ -d /usr/share/doc/werlist99 ]; then
+        DOC_DIR=/usr/share/doc/werlist99
+    else
+        DOC_DIR="$(cd "$(dirname "$0")/.." && pwd)/docs"
+    fi
+fi
+[ -d "$DOC_DIR" ] || { echo "!! docs not found: $DOC_DIR" >&2; exit 1; }
+
+pager() {
+    if [ -t 1 ] && command -v less >/dev/null 2>&1; then
+        less "$1"
+    else
+        cat "$1"
+    fi
+}
+
+case "${1:-list}" in
+    list)
+        find "$DOC_DIR" -maxdepth 1 -name '*.md' -printf '%f\n' 2>/dev/null | sed 's/\.md$//' | sort
+        ;;
+    search)
+        [ -n "${2:-}" ] || { echo "usage: docs search <query>" >&2; exit 1; }
+        hits=$(grep -ril -- "$2" "$DOC_DIR" 2>/dev/null | xargs -r -n1 basename | sed 's/\.md$//')
+        [ -n "$hits" ] && echo "$hits" || echo "no match for: $2"
+        ;;
+    rofi)
+        if command -v rofi >/dev/null 2>&1; then
+            picker=rofi
+        elif command -v dmenu >/dev/null 2>&1; then
+            picker=dmenu
+        else
+            echo "!! rofi/dmenu not installed" >&2; exit 1
+        fi
+        pick=$(find "$DOC_DIR" -maxdepth 1 -name '*.md' -printf '%f\n' 2>/dev/null | sed 's/\.md$//' | sort \
+            | $picker -dmenu -i -p "Werlist99 Docs" 2>/dev/null || true)
+        [ -n "$pick" ] || exit 0
+        pager "$DOC_DIR/$pick.md"
+        ;;
+    *)
+        f="$DOC_DIR/${1}.md"
+        [ -f "$f" ] || { echo "!! no such document: $1" >&2; exit 1; }
+        pager "$f"
+        ;;
+esac
