@@ -101,3 +101,55 @@
 
 Working agreement (same as ROADMAP): every shipped feature brings
 script + config + router route + CI entry + unit test + docs line.
+
+---
+
+## 2026-12 Review — what to ADD next, what to TRIM, and the honest roadmap
+
+### TRIM / FIX first (honesty pass)
+1. **Fake features that pretend to work** — `werlist99 social --post/--sync`,
+   `werlist99 ai-model --set` (writes a name but `ai` is just web search),
+   and the System catalog's "42 services / GPU profile / secure-boot keygen"
+   print success without real work. Rule: **implement it for real, or move
+   it to this backlog as planned — never fake success.**
+2. **Two copies of Calamares branding** (`configs/calamares/` vs
+   `build/archiso/airootfs/etc/calamares/`) — add a CI check that they are
+   identical so they cannot drift.
+3. **Several update entry points** (`werlist99-update`, `werlist99-update-check`,
+   `store update`, pacman hooks) — document ONE blessed path in the docs.
+4. `werlist99-layout` JSON-generation fallback emits configs that break
+   custom layouts — keep it but print a clear warning pointing at full
+   theme dirs.
+
+### ADD — priority order
+**P0 — make it real (biggest gap today: nobody can build the ISO):**
+1. **ISO build in CI** — GitHub Actions running `archiso` on ubuntu runner
+   (docker archlinux) → uploads `werlist99-os-*.iso` + SHA256 as release
+   artifacts. Turns the repo from "scripts" into an actual OS.
+2. **Arch container smoke tests** — run `werlist99 --help` and the CLI
+   suite inside a real `archlinux:latest` container (unit tests currently
+   run on Ubuntu bash).
+
+**P1 — polish what exists:**
+3. **nova GTK + Qt theme** — the glass style (#89B4FA, blur, radius 14)
+   currently themes waybar only; extend to GTK/Qt apps, icons, wallpaper,
+   login (greetd) so the whole desktop matches the NOVAsoft design.
+4. **`werlist99-brand`** — one command to rebrand any cloned upstream tool
+   (names, logos, about strings, desktop files) — the companion of
+   `werlist99 toolbox develop`.
+5. **Visual regression** — headless sway + grim screenshots per layout in
+   CI, so layout changes are reviewable as images.
+
+**P2 — new value:**
+6. Toolbox categories `ai` (Ollama, llama.cpp, Open WebUI, LocalAI,
+   stable-diffusion-webui) and `gaming` (Lutris, Heroic, MangoHud,
+   gamescope, ProtonUp-Qt) — same license + source format.
+7. **SBOM + signed releases** (GPG) + reproducible-build notes.
+8. `werlist99 docs` — offline docs browser (rofi) for /usr/share/doc/werlist99.
+9. Calamares config validation in CI (dry-run module check).
+
+### Verdict
+Do NOT widen the surface more this milestone. Next milestone = **"a real,
+buildable ISO" (P0)**, then nova as a full desktop theme (P1). The project
+is feature-wide; it now needs depth: every shipped feature must actually
+do what it says.
