@@ -86,6 +86,10 @@ json.dump(d, open(p, "w"), indent=2, ensure_ascii=False)
 EOF
 
         # regenerate waybar config from layout preset (best effort)
+        echo "!! WARNING: no full theme found for '$name' - falling back to a" >&2
+        echo "!! generated waybar config (module lists only; widgets/dock/media" >&2
+        echo "!! are NOT included). Prefer a full theme dir under" >&2
+        echo "!! /usr/share/werlist99/layouts/$name/waybar/ (see configs/layouts/)." >&2
         if command -v waybar >/dev/null 2>&1 && [ -d "$WAYBAR_DIR" ]; then
             python3 - "$LAYOUTS" "$name" "$WAYBAR_DIR" <<'EOF'
 import json, sys, os

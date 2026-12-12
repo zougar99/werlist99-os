@@ -26,9 +26,9 @@ repos (or Flatpak as fallback).
 
 **How to develop a tool inside this project:** the `source` link is the
 upstream repository. Run `werlist99 toolbox develop <name>` to clone it
-into `~/werlist99-dev/`, keep its license, rebrand it as Werlist99, and
-build your own version — the guide lives in
-[settings-tools.md](settings-tools.md) (works for every category).
+into `~/werlist99-dev/`, then `werlist99-brand` to rebrand it as Werlist99
+(the guide lives in [settings-tools.md](settings-tools.md), works for
+every category).
 
 ---
 
@@ -175,6 +175,31 @@ build your own version — the guide lives in
 | **tmux** | `tmux` | ISC | [repo](https://github.com/tmux/tmux) | Terminal multiplexer with sessions |
 | **Zsh** | `zsh` | MIT-like | [repo](https://sourceforge.net/p/zsh/code/ci/master/tree/) | Powerful shell with completion and themes |
 
+### AI & Local Models
+
+| Tool | Package | License | Source code | Description |
+|------|---------|---------|-------------|-------------|
+| **Ollama** | `ollama` | MIT | [repo](https://github.com/ollama/ollama) | Run large language models locally - server + CLI + model library |
+| **llama.cpp** | `llama.cpp` | MIT | [repo](https://github.com/ggml-org/llama.cpp) | LLM inference in plain C/C++ - llama-server, quantization, no heavy deps |
+| **whisper.cpp** | `whisper.cpp (AUR)` | MIT | [repo](https://github.com/ggml-org/whisper.cpp) | Speech-to-text in C/C++ - fast local transcription |
+| **Open WebUI** | `open-webui (AUR)` | BSD-3-Clause | [repo](https://github.com/open-webui/open-webui) | Self-hosted ChatGPT-style web UI for local models |
+| **LocalAI** | `localai-bin (AUR)` | MIT | [repo](https://github.com/mudler/LocalAI) | Drop-in OpenAI-compatible local inference server |
+| **Alpaca** | `alpaca (AUR)` | GPL-3.0 | [repo](https://github.com/Jeffser/Alpaca) | Native GTK desktop client for Ollama models |
+| **ComfyUI** | `comfyui (AUR)` | GPL-3.0 | [repo](https://github.com/comfyanonymous/ComfyUI) | Node-based Stable Diffusion GUI |
+| **Stable Diffusion WebUI** | `stable-diffusion-webui (AUR)` | AGPL-3.0 | [repo](https://github.com/AUTOMATIC1111/stable-diffusion-webui) | The classic Stable Diffusion web interface |
+| **Text Generation WebUI** | `text-generation-webui (AUR)` | AGPL-3.0 | [repo](https://github.com/oobabooga/text-generation-webui) | Gradio web UI for running LLMs locally |
+
+### Gaming
+
+| Tool | Package | License | Source code | Description |
+|------|---------|---------|-------------|-------------|
+| **Lutris** | `lutris` | GPL-3.0 | [repo](https://github.com/lutris/lutris) | Open gaming platform - Wine, emulators, stores in one library |
+| **Heroic Games Launcher** | `heroic-games-launcher-bin (AUR)` | GPL-3.0 | [repo](https://github.com/Heroic-Games-Launcher/HeroicGamesLauncher) | GOG and Epic games launcher |
+| **MangoHud** | `mangohud` | MIT | [repo](https://github.com/flightlessmango/MangoHud) | In-game performance overlay (FPS, temps, frametime) |
+| **gamescope** | `gamescope` | BSD-2-Clause | [repo](https://github.com/ValveSoftware/gamescope) | SteamOS micro-compositor - sharp scaling, nested mode |
+| **GameMode** | `gamemode` | BSD-3-Clause | [repo](https://github.com/FeralInteractive/gamemode) | On-demand CPU/governor optimization for games |
+| **ProtonUp-Qt** | `protonup-qt (AUR)` | GPL-3.0 | [repo](https://github.com/DavidoTek/ProtonUp-Qt) | Manage Proton-GE and Wine builds for Steam/Lutris/Heroic |
+
 ---
 
-91 tools in 10 categories. Suggest additions via [GitHub issues](https://github.com/zougar99/werlist99-os/issues).
+106 tools in 12 categories. Suggest additions via [GitHub issues](https://github.com/zougar99/werlist99-os/issues).

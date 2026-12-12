@@ -1,5 +1,45 @@
 # Werlist99 OS Changelog
 
+## [Unreleased] - V4.6 (Real ISO pipeline, honesty pass, brand kit)
+
+### Removed
+- **Phone integration (kdeconnect)** — `werlist99-phone`, `phone.conf` and
+  the `kdeconnect` package removed: `kdeconnect-cli` did not work reliably.
+  Status in features.conf is now `planned` — a **Werlist99 Phone Bridge**
+  (own protocol, developed in-project) will replace it.
+
+### Fixed
+- **Calamares installer modules were missing from the ISO** —
+  `modules/partition.yml` + `users.yml` existed only in `configs/` while
+  the PKGBUILD installs from `airootfs/`. Both trees are now identical
+  (airootfs is master) and CI fails on any drift.
+- `docs/updates.md` (new) documents the real update paths — previous
+  descriptions mixed up `werlist99 update` (Werlist99 suite from GitHub
+  releases) with `werlist99 store update` (pacman -Syu + flatpak).
+- `werlist99-layout` now warns loudly when it falls back to generated
+  waybar JSON (module lists only; widgets/dock/media are not included).
+
+### Added
+- **`.github/workflows/iso.yml`** — real ISO builds in an `archlinux`
+  container (`build/archiso/build.sh`): workflow_dispatch (edition choice)
+  or `v*` tags; uploads ISO + sha256 + md5 + SBOM. Replaces the broken
+  `build-demo` job (wrong artifact path).
+- **Arch smoke tests** — unit tests + CLI smoke run inside a real
+  `archlinux:latest` container in CI.
+- **`werlist99-brand`** — rebrand any cloned upstream tool as Werlist99
+  (string replacement + logo swap, `--dry-run` supported). The missing
+  step between `toolbox develop` and shipping.
+- **`werlist99-docs`** — offline docs browser (`list`, `search`, `rofi`,
+  `werlist99 docs` route).
+- **`werlist99-preview <layout>`** — headless sway + grim screenshot of
+  any layout (visual QA); best-effort CI job uploads the nova preview.
+- **SBOM** — SPDX-lite package-list SBOM generated in CI + ISO workflow.
+- Toolbox categories **`ai`** (Ollama, llama.cpp, whisper.cpp, Open
+  WebUI, LocalAI, Alpaca, ComfyUI, SD WebUI, text-generation-webui) and
+  **`gaming`** (Lutris, Heroic, MangoHud, gamescope, GameMode,
+  ProtonUp-Qt): catalog is now **106 tools / 12 categories**.
+- Tests 111 -> 128.
+
 ## [Unreleased] - V4.5 (Settings tools: develop your own, your way)
 
 ### Added — settings category + develop workflow

@@ -45,7 +45,8 @@
 #   sidebar [--print]                          System sidebar menu (user chip)
 #   stats  [--text]                            CPU/GPU/RAM pill (waybar)
 #   notifications-widget [--open|--clear]      Notifications widget (waybar)
-#   update                              full system update (+pre-update snapshot)
+#   update                              Werlist99 suite update (GitHub releases)
+#   update-check                        news + available updates (read-only)
 #   snapshot create|list|restore|delete
 #   clean                               autoremove + journal vacuum + cache trim
 #   backup                              btrfs send|receive to $BACKUP_DIR
@@ -101,6 +102,7 @@ case "$CMD" in
     shred)      exec "$BINDIR/werlist99-shred" "$@" ;;
     mirrors)    exec "$BINDIR/werlist99-mirrors" "$@" ;;
     toolbox)    exec "$BINDIR/werlist99-toolbox" "$@" ;;
+    docs)       exec "$BINDIR/werlist99-docs" "$@" ;;
     sidebar)    exec "$BINDIR/werlist99-sidebar" "$@" ;;
     stats)      exec "$BINDIR/werlist99-stats" "$@" ;;
     notifications-widget|notif) exec "$BINDIR/werlist99-notifications-widget" "$@" ;;

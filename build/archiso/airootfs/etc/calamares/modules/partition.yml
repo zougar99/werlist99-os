@@ -1,0 +1,24 @@
+# Werlist99 OS - Calamares partition module
+# /etc/calamares/modules/partition.yml
+# Default filesystem: Btrfs (Ext4 optional in installer UI)
+
+initialSwapChoice: small
+allowManualPartitioning: true
+alwaysShowPartitionLabels: true
+drawNestedPartitions: true
+
+defaultFileSystemType: btrfs
+availableFileSystemTypes:
+  - btrfs
+  - ext4
+
+# Btrfs subvolume layout applied on "Erase disk"
+btrfsSubvolumes:
+  - "@:" /
+  - "@home:" /home
+  - "@snapshots:" /.snapshots
+  - "@log:" /var/log
+  - "@cache:" /var/cache
+
+showCreate: true
+showResize: true

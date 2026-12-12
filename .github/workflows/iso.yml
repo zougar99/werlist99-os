@@ -1,0 +1,64 @@
+name: ISO build
+
+# Builds real Werlist99 OS ISOs in an Arch Linux container and uploads
+# them with checksums + an SBOM. Run manually (workflow_dispatch) or by
+# pushing a v* tag.
+
+on:
+  workflow_dispatch:
+    inputs:
+      edition:
+        description: 'Edition to build'
+        required: true
+        default: 'desktop'
+        type: choice
+        options: [desktop, core, technician]
+  push:
+    tags: ['v*']
+
+jobs:
+  build-iso:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    timeout-minutes: 180
+    steps:
+      - name: Install base tooling
+        run: pacman -Syu --noconfirm --needed git base-devel sudo
+
+      - uses: actions/checkout@v4
+
+      - name: Build ISO (mkarchiso)
+        run: |
+          EDITION="${{ github.event.inputs.edition || 'desktop' }}"
+          echo "==> Building edition: $EDITION"
+          ./build/archiso/build.sh "$EDITION"
+
+      - name: Generate SBOM (package list SPDX-lite)
+        run: |
+          {
+            echo "PackageName,Source,LicenseRef"
+            for f in build/archiso/packages.base build/archiso/editions/*.pkgs; do
+              src=$(basename "$f")
+              grep -Ev '^\s*(#|$)' "$f" | sort -u | sed "s/$/,${src},LicenseRef-unknown/"
+            done
+          } > build/archiso/out/sbom-packages.csv
+          echo "SBOM rows: $(wc -l < build/archiso/out/sbom-packages.csv)"
+
+      - name: Upload ISO + checksums + SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: werlist99-iso-${{ github.event.inputs.edition || 'desktop' }}
+          path: |
+            build/archiso/out/*.iso
+            build/archiso/out/*.sha256
+            build/archiso/out/*.md5
+            build/archiso/out/sbom-packages.csv
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Upload SBOM only (fast artifact for audits)
+        uses: actions/upload-artifact@v4
+        with:
+          name: werlist99-sbom
+          path: build/archiso/out/sbom-packages.csv
+          retention-days: 90

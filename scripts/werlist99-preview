@@ -1,0 +1,73 @@
+#!/bin/bash
+#
+# werlist99-preview - Headless screenshot of a Werlist99 layout (visual QA)
+# Renders the chosen layout in a headless sway session and captures a PNG.
+# Used by CI for visual regression and locally to eyeball layout changes.
+#
+# Usage:
+#   werlist99-preview <layout> [--out FILE]
+#
+#   <layout>   hybrid | windows11 | macos | minimal | gaming | nova
+#   --out      screenshot path (default: /tmp/werlist99-preview-<layout>.png)
+#
+# Requires: sway, waybar, grim. Exit 1 with a clear message otherwise.
+#
+set -euo pipefail
+
+LAYOUT="${1:-}"
+OUT=""
+shift || true
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --out) OUT="${2:-}"; shift 2 ;;
+        *) echo "!! unexpected argument: $1" >&2; exit 1 ;;
+    esac
+done
+
+[ -n "$LAYOUT" ] || { echo "usage: werlist99-preview <layout> [--out FILE]" >&2; exit 1; }
+OUT="${OUT:-/tmp/werlist99-preview-$LAYOUT.png}"
+
+for cmd in sway waybar grim; do
+    command -v "$cmd" >/dev/null 2>&1 \
+        || { echo "!! '$cmd' is required for previews (install sway, waybar, grim)" >&2; exit 1; }
+done
+
+W="${WERLIST99_BIN:-$(cd "$(dirname "$0")" && pwd)}"
+
+WORK="$(mktemp -d /tmp/werlist99-preview-XXXXXX)"
+cleanup() {
+    [ -n "${SWAY_PID:-}" ] && kill "$SWAY_PID" 2>/dev/null || true
+    rm -rf "$WORK"
+}
+trap cleanup EXIT
+
+# render inside an isolated HOME so the preview never touches the real desktop
+export HOME="$WORK/home"
+export XDG_CONFIG_HOME="$WORK/config"
+export XDG_RUNTIME_DIR="$WORK/run"
+mkdir -p "$HOME" "$XDG_CONFIG_HOME" "$XDG_RUNTIME_DIR"
+chmod 700 "$XDG_RUNTIME_DIR"
+
+echo "== Installing layout: $LAYOUT"
+"$W/werlist99-layout" "$LAYOUT" >/dev/null
+
+cat > "$WORK/sway.conf" <<'EOF'
+exec waybar
+EOF
+
+echo "== Starting headless sway"
+WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 \
+    sway --config "$WORK/sway.conf" >"$WORK/sway.log" 2>&1 &
+SWAY_PID=$!
+
+# wait for the compositor and bars to settle
+for _ in $(seq 1 15); do
+    [ -S "$XDG_RUNTIME_DIR/sway-ipc.$(id -u).$SWAY_PID.sock" ] 2>/dev/null && break
+    kill -0 "$SWAY_PID" 2>/dev/null || { echo "!! sway exited early:"; tail -5 "$WORK/sway.log"; exit 1; }
+    sleep 1
+done
+sleep 2
+
+echo "== Capturing screenshot"
+grim "$OUT" || { echo "!! grim failed to capture"; exit 1; }
+echo "== Saved: $OUT"

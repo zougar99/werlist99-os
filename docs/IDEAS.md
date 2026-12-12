@@ -107,6 +107,11 @@ script + config + router route + CI entry + unit test + docs line.
 ## 2026-12 Review — what to ADD next, what to TRIM, and the honest roadmap
 
 ### TRIM / FIX first (honesty pass)
+> **Verified 2026-12:** the "fake features" (social --post/--sync,
+> ai-model --set, 42 services, GPU profile, secure-boot keygen) **do not
+> exist in the codebase** — only as ideas in this backlog. Nothing to
+> remove there. The real removal (kdeconnect phone wrapper) and the real
+> bug (calamares modules missing from the ISO) are handled in V4.6.
 1. **Fake features that pretend to work** — `werlist99 social --post/--sync`,
    `werlist99 ai-model --set` (writes a name but `ai` is just web search),
    and the System catalog's "42 services / GPU profile / secure-boot keygen"

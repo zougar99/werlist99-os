@@ -120,7 +120,6 @@ werlist99 passwd login|format|sudo|type           # password manager
 werlist99 migrate detect|files|bookmarks|all      # Windows migration
 werlist99 battery status|limit|slow|apply         # battery care
 werlist99 boot list|default|once|repair           # multi-boot manager
-werlist99 phone list|pair|send|sms|find           # kdeconnect integration
 werlist99 touch status|tablet|keyboard            # touch & stylus
 werlist99 wallpaper-video set|pause|reset         # video wallpaper
 werlist99 ask "<question>"                        # local AI assistant (ollama)
@@ -136,6 +135,9 @@ werlist99 shred <files>|--dir|--freespace         # secure delete
 werlist99 store search|install|remove|update|rofi # unified app store
 werlist99 toolbox list|search|info|source        # open source toolbox (91 tools)
 werlist99 toolbox develop <name>                # clone a tool's source to develop it your way
+werlist99 docs [name|search|rofi]               # offline docs browser
+werlist99-brand <srcdir> <from> [--to NAME]     # rebrand a cloned tool as Werlist99
+werlist99-preview <layout>                      # headless screenshot of a layout (visual QA)
 werlist99 aur setup|list|search|install           # curated AUR layer
 werlist99 mirrors rank|apply|backup|restore       # smart Arch mirrors
 ```
@@ -161,13 +163,18 @@ werlist99 mirrors rank|apply|backup|restore       # smart Arch mirrors
 - **Windows Migration Assistant** — detects NTFS partitions, copies your
   Documents/Pictures/Downloads/Desktop/Music/Videos, and converts
   Chrome/Edge bookmarks for Firefox import.
-- **Open Source Toolbox** — 91 curated FOSS tools (10 categories), each
+- **Open Source Toolbox** — 106 curated FOSS tools (12 categories), each
   with its license and upstream source code, installable in one command:
-  `werlist99 toolbox install gimp`. Includes a full **settings** category
-  (20 control panels). Clone any tool's source with
-  `werlist99 toolbox develop <name>` and develop it your way — see
+  `werlist99 toolbox install gimp`. Includes full **settings**, **ai** and
+  **gaming** categories. Clone any tool's source with
+  `werlist99 toolbox develop <name>`, rebrand it with `werlist99-brand`,
+  and develop it your way — see
   [docs/open-source-tools.md](docs/open-source-tools.md) and
   [docs/settings-tools.md](docs/settings-tools.md).
+- **Real ISO builds** — `.github/workflows/iso.yml` builds actual
+  `werlist99-*.iso` images in an Arch container (manual dispatch or `v*`
+  tags), with checksums and an SBOM. Calamares installer configs are
+  drift-checked in CI (`configs/calamares` mirrors `airootfs` master).
 - **De-branding** — GRUB, Plymouth, login, browser, and desktop are 100%
   Werlist99. See [docs/de-branding.md](docs/de-branding.md).
 
@@ -232,8 +239,9 @@ tests/resource-test.sh           # budget check on the deployed system
 | [docs/de-branding.md](docs/de-branding.md) | De-branding policy |
 | [docs/performance.md](docs/performance.md) | Performance budgets & engineering |
 | [docs/features-15.md](docs/features-15.md) | 15 extra features catalog |
-| [docs/open-source-tools.md](docs/open-source-tools.md) | Open Source Toolbox: 91 FOSS tools with licenses + source code |
+| [docs/open-source-tools.md](docs/open-source-tools.md) | Open Source Toolbox: 106 FOSS tools with licenses + source code |
 | [docs/settings-tools.md](docs/settings-tools.md) | 20 open-source settings tools + how to develop them your way |
+| [docs/updates.md](docs/updates.md) | The one blessed update path (which command for what) |
 | [docs/welcome-app.md](docs/welcome-app.md) | First-run welcome app |
 
 ## Development

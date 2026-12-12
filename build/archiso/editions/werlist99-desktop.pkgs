@@ -141,7 +141,6 @@ wireguard-tools
 firejail
 
 # ---------- Feature backends ----------
-kdeconnect
 redshift
 xclip
 libnotify

@@ -156,6 +156,44 @@ jobs:
           print('feature registry OK')
           EOF
 
+      - name: Calamares branding sync (configs/ must mirror airootfs master)
+        run: |
+          diff -r configs/calamares build/archiso/airootfs/etc/calamares \
+            || { echo '::error::Calamares configs drifted - airootfs/etc/calamares is master, copy it to configs/calamares'; exit 1; }
+
+      - name: Validate calamares settings (YAML)
+        run: |
+          python3 - <<'EOF'
+          try:
+              import yaml
+          except ImportError:
+              print('PyYAML not available - skipping parse (sync check above still applies)')
+              raise SystemExit(0)
+          for f in ('build/archiso/airootfs/etc/calamares/settings.conf',
+                    'build/archiso/airootfs/etc/calamares/modules/partition.yml',
+                    'build/archiso/airootfs/etc/calamares/modules/users.yml'):
+              yaml.safe_load(open(f))
+              print(f, 'OK')
+          EOF
+
+      - name: Generate SBOM (package list SPDX-lite)
+        run: |
+          {
+            echo "PackageName,Source,LicenseRef"
+            for f in build/archiso/packages.base build/archiso/editions/*.pkgs; do
+              src=$(basename "$f")
+              grep -Ev '^\s*(#|$)' "$f" | sort -u | sed "s/$/,${src},LicenseRef-unknown/"
+            done
+          } > sbom-packages.csv
+          wc -l sbom-packages.csv
+
+      - name: Upload SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: werlist99-sbom
+          path: sbom-packages.csv
+          retention-days: 90
+
   unit-tests:
     runs-on: ubuntu-latest
     steps:
@@ -164,23 +202,42 @@ jobs:
       - name: CLI unit tests (no root)
         run: bash tests/unit/run-tests.sh
 
-  build-demo:
+  arch-smoke:
+    name: Smoke tests (real Arch container)
     runs-on: ubuntu-latest
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build]')
+    container: archlinux:latest
+    steps:
+      - name: Install test tooling
+        run: pacman -Syu --noconfirm --needed bash coreutils grep gawk sed findutils diffutils
+
+      - uses: actions/checkout@v4
+
+      - name: Unit tests on Arch
+        run: bash tests/unit/run-tests.sh
+
+      - name: CLI smoke (router + every script --help/-h tolerant)
+        run: |
+          bash scripts/werlist99 help
+          bash scripts/werlist99-toolbox categories
+          bash scripts/werlist99-docs list
+          bash scripts/werlist99-brand 2>/dev/null && exit 1 || true   # must show usage
+
+  preview:
+    name: Visual preview (best effort)
+    runs-on: ubuntu-latest
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
-      - name: Run archiso build in Arch container
-        run: |
-          docker run --privileged -v "$PWD":/work -w /work/build/archiso \
-            archlinux:base-devel bash -c "
-              pacman -Sy --noconfirm --needed archiso squashfs-tools xorriso git sudo
-              useradd -m builder
-              bash './build.sh' desktop
-            "
-      - name: Upload ISO artifact
+      - name: Install sway/waybar/grim
+        run: sudo apt-get update && sudo apt-get install -y sway waybar grim
+      - name: Capture nova layout screenshot
+        env:
+          WERLIST99_BIN: ${{ github.workspace }}/scripts
+          WERLIST99_LAYOUTS_DIR: ${{ github.workspace }}/configs/layouts
+        run: bash scripts/werlist99-preview nova --out nova-preview.png
+      - name: Upload preview
         uses: actions/upload-artifact@v4
         with:
-          name: werlist99-desktop-iso
-          path: build/iso/*.iso
-          retention-days: 14
-          if-no-files-found: error
+          name: layout-preview-nova
+          path: nova-preview.png
+          if-no-files-found: ignore

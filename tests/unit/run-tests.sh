@@ -210,6 +210,13 @@ expect_contains "source prints repo URL" "$LAST_OUT" "https://github.com/keepass
 run "$SCRIPTS/werlist99-toolbox" sets
 expect_contains "sets lists categories" "$LAST_OUT" "security"
 expect_contains "sets lists settings" "$LAST_OUT" "settings"
+run "$SCRIPTS/werlist99-toolbox" list ai
+expect_contains "ai set lists Ollama" "$LAST_OUT" "Ollama"
+run "$SCRIPTS/werlist99-toolbox" list gaming
+expect_contains "gaming set lists Lutris" "$LAST_OUT" "Lutris"
+run "$SCRIPTS/werlist99-toolbox" categories
+expect_contains "categories include ai" "$LAST_OUT" "ai"
+expect_contains "categories include gaming" "$LAST_OUT" "gaming"
 run "$SCRIPTS/werlist99-toolbox" list settings
 expect_contains "settings set lists Control Center" "$LAST_OUT" "GNOME Control Center"
 expect_contains "settings set lists wdisplays" "$LAST_OUT" "wdisplays"
@@ -221,6 +228,41 @@ expect_contains "develop dry-run clones upstream" "$LAST_OUT" "git clone https:/
 expect_contains "develop prints dev guide" "$LAST_OUT" "Develop it your way"
 expect_fail "toolbox rejects unknown tool" "$SCRIPTS/werlist99-toolbox" info no-such-tool
 expect_fail "toolbox rejects bad cmd" "$SCRIPTS/werlist99-toolbox" bogus
+
+echo "== phone integration removed (kdeconnect) =="
+run test ! -f "$SCRIPTS/werlist99-phone"
+"$SCRIPTS/werlist99" help >"$TMP/help.txt" 2>&1 || true
+expect_fail "help no longer lists phone" grep -qi phone "$TMP/help.txt"
+
+echo "== werlist99-brand (rebrand cloned sources) =="
+mkdir -p "$TMP/brand/src"
+echo "AcmeApp does things. acmeapp rocks." > "$TMP/brand/src/README.md"
+run "$SCRIPTS/werlist99-brand" "$TMP/brand/src" acmeapp --dry-run
+expect_contains "brand dry-run reports file" "$LAST_OUT" "DRYRUN"
+run grep -qi acmeapp "$TMP/brand/src/README.md"
+run "$SCRIPTS/werlist99-brand" "$TMP/brand/src" acmeapp --to Werlist99
+expect_contains "brand summary counts replacements" "$LAST_OUT" "replacement"
+run cat "$TMP/brand/src/README.md"
+expect_contains "brand replaced text" "$LAST_OUT" "Werlist99"
+expect_fail "brand removed upstream name" grep -qi acmeapp "$TMP/brand/src/README.md"
+expect_fail "brand rejects missing args" "$SCRIPTS/werlist99-brand"
+
+echo "== werlist99-docs (offline docs browser) =="
+export WERLIST99_DOCS_DIR="$ROOT/docs"
+run "$SCRIPTS/werlist99-docs" list
+expect_contains "docs list has open-source-tools" "$LAST_OUT" "open-source-tools"
+expect_contains "docs list has settings-tools" "$LAST_OUT" "settings-tools"
+run "$SCRIPTS/werlist99-docs" search toolbox
+expect_contains "docs search finds catalog doc" "$LAST_OUT" "open-source-tools"
+run "$SCRIPTS/werlist99-docs" settings-tools
+expect_contains "docs shows settings doc" "$LAST_OUT" "Develop any tool your way"
+expect_fail "docs rejects unknown doc" "$SCRIPTS/werlist99-docs" no-such-doc
+
+echo "== werlist99-preview (visual QA) =="
+expect_fail "preview rejects missing layout" "$SCRIPTS/werlist99-preview"
+if ! command -v sway >/dev/null 2>&1; then
+    expect_fail "preview fails gracefully without sway" "$SCRIPTS/werlist99-preview" nova
+fi
 
 echo "== nova widgets (sidebar / stats / notifications) =="
 run "$SCRIPTS/werlist99-sidebar" --print
