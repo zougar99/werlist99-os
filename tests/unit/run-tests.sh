@@ -209,6 +209,16 @@ run "$SCRIPTS/werlist99-toolbox" source keepassxc
 expect_contains "source prints repo URL" "$LAST_OUT" "https://github.com/keepassxreboot/keepassxc"
 run "$SCRIPTS/werlist99-toolbox" sets
 expect_contains "sets lists categories" "$LAST_OUT" "security"
+expect_contains "sets lists settings" "$LAST_OUT" "settings"
+run "$SCRIPTS/werlist99-toolbox" list settings
+expect_contains "settings set lists Control Center" "$LAST_OUT" "GNOME Control Center"
+expect_contains "settings set lists wdisplays" "$LAST_OUT" "wdisplays"
+run "$SCRIPTS/werlist99-toolbox" info pavucontrol
+expect_contains "settings tool info license" "$LAST_OUT" "GPL-2.0"
+export WERLIST99_TOOLBOX_DRYRUN=1 WERLIST99_DEV_DIR="$TMP/dev"
+run "$SCRIPTS/werlist99-toolbox" develop gimp
+expect_contains "develop dry-run clones upstream" "$LAST_OUT" "git clone https://gitlab.gnome.org/GNOME/gimp"
+expect_contains "develop prints dev guide" "$LAST_OUT" "Develop it your way"
 expect_fail "toolbox rejects unknown tool" "$SCRIPTS/werlist99-toolbox" info no-such-tool
 expect_fail "toolbox rejects bad cmd" "$SCRIPTS/werlist99-toolbox" bogus
 

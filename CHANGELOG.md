@@ -1,5 +1,24 @@
 # Werlist99 OS Changelog
 
+## [Unreleased] - V4.5 (Settings tools: develop your own, your way)
+
+### Added — settings category + develop workflow
+- `settings` toolbox category: **20 open-source settings/control-panel
+  tools** with licenses + source code (GNOME Control Center, KDE System
+  Settings, LXQt Config, nwg-look, LXAppearance, qt5ct/qt6ct, Kvantum,
+  dconf Editor, Pavucontrol, Blueman, nm-connection-editor, wdisplays,
+  wlr-randr, brightnessctl, Gammastep, Flatseal, GNOME Disks, Gufw,
+  LXQt PolicyKit). Catalog is now 91 tools / 10 categories.
+- `werlist99 toolbox develop <name>` — clones the tool's upstream source
+  code into `~/werlist99-dev/<tool>` (override with `WERLIST99_DEV_DIR`)
+  plus a 6-step "develop it your way" guide (keep license, rebrand
+  Werlist99, build, PKGBUILD, ship back to toolbox.conf).
+- `docs/settings-tools.md` — settings catalog + the develop guide + map
+  of the GPL-3.0 Werlist99 settings stack (werlist99-settings,
+  quicksettings, layouts, toolbox.conf) and where its source lives.
+- `docs/open-source-tools.md` regenerated (91 tools, 10 categories).
+- Tests 105 -> 111 (settings category, develop dry-run).
+
 ## [Unreleased] - V4.4 (Open Source Toolbox: 71 FOSS tools)
 
 ### Added — Open Source Toolbox

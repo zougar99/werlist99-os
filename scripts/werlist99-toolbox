@@ -10,6 +10,9 @@
 #   werlist99-toolbox search <query>          search name/description
 #   werlist99-toolbox info <name>             full entry (license + source)
 #   werlist99-toolbox source <name>           print upstream source code URL
+#   werlist99-toolbox develop <name>          clone upstream source to develop
+#                                             your own version (default:
+#                                             ~/werlist99-dev/<tool>)
 #   werlist99-toolbox install <name>          install one tool
 #   werlist99-toolbox sets                     installable sets (per category)
 #   werlist99-toolbox install-set <set>       install a whole category
@@ -69,6 +72,36 @@ info() {
         "$name" "$cat" "$pkg" "$lic" "$src" "$desc"
 }
 
+develop() {
+    # Clone the upstream source code so it can be developed/branded
+    # inside the Werlist99 project, exactly the way you want it.
+    local line name src devdir slug
+    line="$(match_name "${1:-}")"
+    [ -n "$line" ] || { echo "!! unknown tool: ${1:-}" >&2; exit 1; }
+    name="$(echo "$line" | cut -d'|' -f2)"
+    src="$(echo "$line" | cut -d'|' -f5)"
+    devdir="${WERLIST99_DEV_DIR:-$HOME/werlist99-dev}"
+    slug="$(basename "$src" .git)"
+    if [ "${WERLIST99_TOOLBOX_DRYRUN:-0}" = 1 ]; then
+        echo "DRYRUN: git clone $src -> $devdir/$slug"
+    else
+        have git || { echo "!! git is required for develop" >&2; exit 1; }
+        mkdir -p "$devdir"
+        echo "== Cloning source: $src"
+        git clone --depth 1 "$src" "$devdir/$slug" \
+            || { echo "!! clone failed: $src" >&2; exit 1; }
+        echo "== Source code ready: $devdir/$slug"
+    fi
+    echo ""
+    echo "== Develop it your way (Werlist99) =="
+    echo "  1. cd $devdir/$slug"
+    echo "  2. Keep the upstream LICENSE file (it is open source - respect it)"
+    echo "  3. Brand it: grep -ri for the upstream name, replace with Werlist99"
+    echo "  4. Build it: see the project README (meson/cmake/make/qmake)"
+    echo "  5. Package it: follow the PKGBUILD pattern in packages/"
+    echo "  6. Ship it: add your version to toolbox.conf with your source URL"
+}
+
 install_one() {
     local line pkg
     line="$(match_name "${1:-}")"
@@ -104,6 +137,10 @@ case "${1:-}" in
         s="$(field "${2:-}" 5)"
         [ -n "$s" ] || { echo "!! unknown tool: ${2:-}" >&2; exit 1; }
         echo "$s"
+        ;;
+    develop)
+        [ -n "${2:-}" ] || { echo "usage: develop <name>" >&2; exit 1; }
+        develop "${2:-}"
         ;;
     install)
         [ -n "${2:-}" ] || { echo "usage: install <name>" >&2; exit 1; }

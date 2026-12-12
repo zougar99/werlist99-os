@@ -70,7 +70,7 @@ jobs:
               assert src.startswith('https://'), f'bad source URL: {name}'
               assert lic and name and pkg and desc, f'empty field: {line}'
               n += 1
-          assert n >= 50, f'catalog too small: {n}'
+          assert n >= 90, f'catalog too small: {n}'
           print(f'toolbox catalog OK ({n} tools)')
           EOF
 

@@ -11,6 +11,7 @@ Install any of them directly:
 werlist99 toolbox list                    # full catalog
 werlist99 toolbox info gimp               # license + source + description
 werlist99 toolbox source gimp             # upstream source code URL
+werlist99 toolbox develop gimp            # clone source code to develop your own version
 werlist99 toolbox install gimp            # install one tool
 werlist99 toolbox install-set graphics    # install a whole category
 werlist99 toolbox sets                    # list installable sets
@@ -24,9 +25,10 @@ Repository via `werlist99 aur`; everything else is in the official Arch
 repos (or Flatpak as fallback).
 
 **How to develop a tool inside this project:** the `source` link is the
-upstream repository. Fork it, keep its license file, and build your
-modified version with `makepkg` — `packages/` shows the pattern. The
-`werlist99 toolbox source <name>` command prints the URL for any entry.
+upstream repository. Run `werlist99 toolbox develop <name>` to clone it
+into `~/werlist99-dev/`, keep its license, rebrand it as Werlist99, and
+build your own version — the guide lives in
+[settings-tools.md](settings-tools.md) (works for every category).
 
 ---
 
@@ -112,6 +114,31 @@ modified version with `makepkg` — `packages/` shows the pattern. The
 | **rclone** | `rclone` | MIT | [repo](https://github.com/rclone/rclone) | Sync files to 40+ cloud storage backends |
 | **restic** | `restic` | BSD-2-Clause | [repo](https://github.com/restic/restic) | Fast, encrypted, deduplicating backups |
 
+### Settings & Control Panels
+
+| Tool | Package | License | Source code | Description |
+|------|---------|---------|-------------|-------------|
+| **GNOME Control Center** | `gnome-control-center` | GPL-3.0 | [repo](https://gitlab.gnome.org/GNOME/gnome-control-center) | The GNOME system settings hub - the reference open-source settings app |
+| **KDE System Settings** | `systemsettings` | GPL-2.0 | [repo](https://invent.kde.org/plasma/systemsettings) | KDE Plasma settings center with modular KCM plugins |
+| **LXQt Config** | `lxqt-config` | LGPL-2.1 | [repo](https://github.com/lxqt/lxqt-config) | Lightweight modular settings suite - good pattern for small tools |
+| **nwg-look** | `nwg-look (AUR)` | GPL-3.0 | [repo](https://github.com/nwg-piotr/nwg-look) | GTK theme and appearance settings for wlroots desktops |
+| **LXAppearance** | `lxappearance` | GPL-2.0 | [repo](https://github.com/lxde/lxappearance) | GTK theme/icon/font settings panel |
+| **qt5ct** | `qt5ct` | BSD-2-Clause | [repo](https://github.com/trialuser02/qt5ct) | Qt5 application appearance settings |
+| **qt6ct** | `qt6ct` | BSD-2-Clause | [repo](https://github.com/trialuser02/qt6ct) | Qt6 application appearance settings |
+| **Kvantum** | `kvantum (AUR)` | GPL-3.0 | [repo](https://github.com/tsujan/Kvantum) | Qt theme engine with its own settings manager |
+| **dconf Editor** | `dconf-editor` | GPL-3.0 | [repo](https://gitlab.gnome.org/GNOME/dconf-editor) | Low-level GNOME settings database editor |
+| **Pavucontrol** | `pavucontrol` | GPL-2.0 | [repo](https://gitlab.freedesktop.org/pulseaudio/pavucontrol) | Sound settings mixer for PulseAudio/PipeWire |
+| **Blueman** | `blueman` | GPL-3.0 | [repo](https://github.com/blueman-project/blueman) | Bluetooth settings and device manager |
+| **Network Connections** | `nm-connection-editor` | GPL-2.0 | [repo](https://gitlab.gnome.org/GNOME/network-manager-applet) | Network connection settings editor (VPN, Wi-Fi, wired) |
+| **wdisplays** | `wdisplays` | MIT | [repo](https://github.com/artizan/wdisplays) | Wayland display/monitor settings GUI |
+| **wlr-randr** | `wlr-randr` | MIT | [repo](https://github.com/emersion/wlr-randr) | Wayland output settings CLI - scriptable display config |
+| **brightnessctl** | `brightnessctl` | MIT | [repo](https://github.com/Hummer12007/brightnessctl) | Backlight/brightness settings control |
+| **Gammastep** | `gammastep` | GPL-3.0 | [repo](https://gitlab.com/chinstrap/gammastep) | Night light / color temperature settings |
+| **Flatseal** | `flatseal` | GPL-3.0 | [repo](https://github.com/tchx84/Flatseal) | Flatpak app permissions settings GUI |
+| **GNOME Disks** | `gnome-disk-utility` | GPL-2.0 | [repo](https://gitlab.gnome.org/GNOME/gnome-disk-utility) | Disk and partition settings tool |
+| **Gufw** | `gufw` | GPL-3.0 | [repo](https://github.com/costales/gufw) | Firewall settings GUI for ufw |
+| **LXQt PolicyKit** | `lxqt-policykit` | LGPL-2.1 | [repo](https://github.com/lxqt/lxqt-policykit) | PolicyKit authentication agent for settings that need privileges |
+
 ### Security & Privacy
 
 | Tool | Package | License | Source code | Description |
@@ -150,4 +177,4 @@ modified version with `makepkg` — `packages/` shows the pattern. The
 
 ---
 
-71 tools in the catalog. Suggest additions via [GitHub issues](https://github.com/zougar99/werlist99-os/issues).
+91 tools in 10 categories. Suggest additions via [GitHub issues](https://github.com/zougar99/werlist99-os/issues).
