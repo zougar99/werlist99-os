@@ -7,7 +7,8 @@
 #   werlist99 <command> [options]
 #
 # Commands:
-#   layout  list|set <name>|current   switch layout preset
+#   layout  list|set <name>|current   switch layout preset (hybrid/windows11/
+#                                     macos/minimal/gaming/nova)
 #   mode    gaming on|off|auto|status  Gaming Mode
 #   bg      list|suspend|resume|kill|suspend-all|resume-all|auto on|off
 #   passwd  login|format|sudo|type      password manager
@@ -40,6 +41,9 @@
 #   power  status|performance|balanced|saver   Power profiles
 #   shred  <files>|--dir|--freespace           Secure delete
 #   mirrors rank|apply|backup|restore|status   Smart mirrors
+#   sidebar [--print]                          System sidebar menu (user chip)
+#   stats  [--text]                            CPU/GPU/RAM pill (waybar)
+#   notifications-widget [--open|--clear]      Notifications widget (waybar)
 #   update                              full system update (+pre-update snapshot)
 #   snapshot create|list|restore|delete
 #   clean                               autoremove + journal vacuum + cache trim
@@ -95,6 +99,9 @@ case "$CMD" in
     power)      exec "$BINDIR/werlist99-power" "$@" ;;
     shred)      exec "$BINDIR/werlist99-shred" "$@" ;;
     mirrors)    exec "$BINDIR/werlist99-mirrors" "$@" ;;
+    sidebar)    exec "$BINDIR/werlist99-sidebar" "$@" ;;
+    stats)      exec "$BINDIR/werlist99-stats" "$@" ;;
+    notifications-widget|notif) exec "$BINDIR/werlist99-notifications-widget" "$@" ;;
     bus)        exec "$BINDIR/werlist99-bus" "$@" ;;
 
     update)

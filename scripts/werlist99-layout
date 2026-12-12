@@ -14,7 +14,7 @@ LAYOUTS="${WERLIST99_LAYOUTS:-/etc/werlist99/layouts.json}"
 STATE="${XDG_CONFIG_HOME:-$HOME/.config}/werlist99/layout.current"
 WAYBAR_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/waybar"
 
-VALID=(hybrid windows11 macos minimal gaming)
+VALID=(hybrid windows11 macos minimal gaming nova)
 
 usage() {
     grep '^#' "$0" | sed 's/^# \{0,1\}//' | sed -n '/^Usage:/,/^$/p'
@@ -53,6 +53,27 @@ EOF
 
         mkdir -p "$(dirname "$STATE")"
         echo "$name" > "$STATE"
+
+        # full layout theme (waybar config + style) takes precedence over
+        # the generated config below. Look in /usr/share, /etc, then env dir.
+        THEME=""
+        for d in "${WERLIST99_LAYOUTS_DIR:-/usr/share/werlist99/layouts}" \
+                 /usr/share/werlist99/layouts /etc/werlist99/layouts; do
+            if [ -f "$d/$name/waybar/config" ]; then
+                THEME="$d/$name/waybar"
+                break
+            fi
+        done
+        if [ -n "$THEME" ]; then
+            mkdir -p "$WAYBAR_DIR"
+            cp "$THEME/config" "$WAYBAR_DIR/config"
+            [ -f "$THEME/style.css" ] && cp "$THEME/style.css" "$WAYBAR_DIR/style.css"
+            if command -v waybar >/dev/null 2>&1; then
+                pkill -SIGUSR2 waybar 2>/dev/null || true
+            fi
+            echo "Layout set: $name (theme: $THEME)"
+            exit 0
+        fi
 
         # persist active marker in layouts.json for `werlist99 status`
         python3 - "$LAYOUTS" "$name" <<'EOF'

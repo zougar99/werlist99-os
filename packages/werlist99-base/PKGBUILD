@@ -41,6 +41,11 @@ package() {
   install -m 600 "$root/build/archiso/airootfs/etc/werlist99/format.pass" \
     "$pkgdir/etc/werlist99/format.pass" 2>/dev/null || true
   install -Dm644 "$root/configs/layouts.json" "$pkgdir/etc/werlist99/layouts.json"
+  # full layout themes (waybar config + style per preset)
+  if [ -d "$root/configs/layouts" ]; then
+      install -d "$pkgdir/usr/share/werlist99/layouts"
+      cp -a "$root/configs/layouts/." "$pkgdir/usr/share/werlist99/layouts/"
+  fi
 
   # ---- systemd units ----
   install -d "$pkgdir/usr/lib/systemd/system" "$pkgdir/usr/lib/systemd/user"

@@ -25,7 +25,7 @@ The design philosophy is simple:
 | ⚡ Fast | Boot < 20 s (SSD) · idle RAM < 500 MB (Desktop) / < 350 MB (Core) |
 | 🎮 Gaming Mode | Auto-detects games, boosts performance, silences background noise |
 | 🗑️ Format Mode | One-command wipe & restore to a fresh system |
-| 🖼️ 5 Layout Presets | Hybrid / Windows 11 / macOS / Minimal / Gaming — switch live |
+| 🖼️ 6 Layout Presets | Hybrid / Windows 11 / macOS / Minimal / Gaming / **Nova** (macOS × Linux design) — switch live |
 | 💾 Snapshots | Btrfs + snapper, boot guard, one-command rollback |
 | 🔒 Private | Zero telemetry · nftables firewall · sandboxing · private browsing |
 | 🧩 46 CLI tools | The `werlist99` suite controls the whole system from the terminal |
@@ -86,7 +86,7 @@ Everything is scriptable through one entry point, `werlist99`:
 
 ```bash
 # Desktop & system
-werlist99 layout list|set <preset>|current        # Hybrid/Win11/macOS/Minimal/Gaming
+werlist99 layout list|set <preset>|current        # Hybrid/Win11/macOS/Minimal/Gaming/Nova
 werlist99 mode gaming on|off|auto|status          # Gaming Mode
 werlist99 bg list|suspend|resume|kill|auto on|off # Background apps control
 werlist99 settings get|set|list|reset|export|import
@@ -146,8 +146,10 @@ werlist99 mirrors rank|apply|backup|restore       # smart Arch mirrors
   governor to `performance`, boosts game processes, quiets background apps.
 - **Format Mode** — wipe `/home` and configs and return to a factory-fresh
   system in one command, protected by a separate format password.
-- **Layout presets** — five complete desktop layouts, switchable live from
-  the CLI or the Settings app, persisted per user.
+- **Layout presets** — six complete desktop layouts, switchable live from
+  the CLI or the Settings app, persisted per user. Includes **Nova**, a
+  glass "macOS × Linux" design with a stats-pill top bar, floating dock,
+  media and notification widgets, Quick Controls panel and system sidebar.
 - **Snapshots & boot guard** — Btrfs subvolumes + snapper; if boot fails,
   boot guard falls back to the last working snapshot automatically.
 - **15 extra features** — child mode, focus mode, phone integration,

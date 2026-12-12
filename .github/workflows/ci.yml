@@ -32,13 +32,28 @@ jobs:
       - name: Validate layouts.json
         run: |
           python3 - <<'EOF'
-          import json
+          import json, os
           d = json.load(open('configs/layouts.json'))
-          required = {'hybrid','windows11','macos','minimal','gaming'}
+          required = {'hybrid','windows11','macos','minimal','gaming','nova'}
           assert set(d['layouts']) == required, set(d['layouts']) ^ required
           for name, layout in d['layouts'].items():
               assert 'name' in layout, name
+          # nova ships a full waybar theme (config + style.css)
+          assert os.path.isfile('configs/layouts/nova/waybar/config'), 'nova waybar config'
+          assert os.path.isfile('configs/layouts/nova/waybar/style.css'), 'nova waybar style'
+          import xml.dom.minidom  # noqa
           print('layouts.json OK')
+          EOF
+
+      - name: Validate Nova waybar config (JSON array of bars)
+        run: |
+          python3 - <<'EOF'
+          import json
+          bars = json.load(open('configs/layouts/nova/waybar/config'))
+          assert isinstance(bars, list) and len(bars) == 4, 'expected 4 bar instances'
+          names = {b.get('name') for b in bars}
+          assert names == {'werlist99-top','werlist99-dock','werlist99-media','werlist99-notif'}, names
+          print('nova waybar OK (%d bars)' % len(bars))
           EOF
 
       - name: Validate Waybar config JSON

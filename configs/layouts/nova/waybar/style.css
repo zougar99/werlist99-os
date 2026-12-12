@@ -1,0 +1,119 @@
+/* Werlist99 OS — Nova layout (macOS x Linux) */
+/* Dark translucent glass, rounded cards, blue accent — per design reference */
+
+* {
+  border: none;
+  border-radius: 0;
+  font-family: Inter, "Noto Sans", sans-serif;
+  font-size: 13px;
+  min-height: 0;
+}
+
+window#waybar {
+  background: transparent;
+  color: #cdd6f4;
+}
+
+/* ---------- top bar: floating glass pill ---------- */
+window#werlist99-top {
+  background: rgba(17, 17, 27, 0.82);
+  border: 1px solid rgba(137, 180, 250, 0.18);
+  border-radius: 14px;
+}
+
+#custom-logo {
+  color: #89b4fa;
+  font-weight: 700;
+  padding: 0 12px;
+}
+
+#custom-user {
+  background: rgba(137, 180, 250, 0.14);
+  border-radius: 999px;
+  padding: 2px 14px;
+  color: #cdd6f4;
+}
+#custom-user:hover { background: rgba(137, 180, 250, 0.28); }
+
+/* CPU / GPU / RAM pills */
+#custom-stats {
+  background: rgba(49, 50, 68, 0.9);
+  border: 1px solid rgba(137, 180, 250, 0.15);
+  border-radius: 999px;
+  padding: 3px 18px;
+  color: #a6adc8;
+  letter-spacing: 0.4px;
+}
+#custom-stats label { color: #cdd6f4; }
+
+#tray { padding: 0 8px; }
+#network, #pulseaudio, #battery, #custom-dnd {
+  padding: 0 10px;
+  border-radius: 999px;
+}
+#network:hover, #pulseaudio:hover, #battery:hover, #custom-dnd:hover {
+  background: rgba(137, 180, 250, 0.16);
+}
+
+#clock {
+  background: rgba(137, 180, 250, 0.14);
+  border-radius: 999px;
+  padding: 2px 16px;
+  font-weight: 600;
+  color: #cdd6f4;
+}
+
+/* ---------- dock: floating rounded bar ---------- */
+window#werlist99-dock {
+  background: rgba(17, 17, 27, 0.72);
+  border: 1px solid rgba(137, 180, 250, 0.16);
+  border-radius: 18px;
+}
+
+#custom-launcher, #custom-trash {
+  padding: 0 12px;
+  font-size: 20px;
+  color: #89b4fa;
+  border-radius: 12px;
+}
+#custom-launcher:hover, #custom-trash:hover {
+  background: rgba(137, 180, 250, 0.18);
+}
+
+#taskbar button {
+  padding: 4px 8px;
+  border-radius: 12px;
+  background: transparent;
+}
+#taskbar button:hover { background: rgba(137, 180, 250, 0.18); }
+#taskbar button.active {
+  background: rgba(137, 180, 250, 0.22);
+  border-bottom: 2px solid #89b4fa;
+}
+
+/* ---------- floating widgets: media + notifications ---------- */
+window#werlist99-media, window#werlist99-notif {
+  background: rgba(17, 17, 27, 0.78);
+  border: 1px solid rgba(137, 180, 250, 0.16);
+  border-radius: 16px;
+}
+
+#mpris {
+  padding: 6px 14px;
+  color: #cdd6f4;
+}
+#mpris:hover { background: rgba(137, 180, 250, 0.12); }
+
+#custom-notif {
+  padding: 6px 14px;
+  color: #cdd6f4;
+}
+#custom-notif:hover { background: rgba(137, 180, 250, 0.12); }
+
+/* ---------- popups / tooltips ---------- */
+tooltip {
+  background: rgba(17, 17, 27, 0.95);
+  border: 1px solid rgba(137, 180, 250, 0.25);
+  border-radius: 12px;
+}
+tooltip label { color: #cdd6f4; }

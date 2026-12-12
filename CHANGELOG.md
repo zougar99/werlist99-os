@@ -1,5 +1,35 @@
 # Werlist99 OS Changelog
 
+## [Unreleased] - V4.3 (Nova layout: macOS x Linux design)
+
+### Added — "nova" layout preset (per design reference)
+- Full Waybar theme `configs/layouts/nova/waybar/` — 4 bar instances:
+  floating glass **top bar** (logo, user chip, CPU/GPU/RAM pills, tray,
+  WiFi/sound/battery/DND, date+time clock with calendar), centered rounded
+  **dock** (launcher, taskbar with active underline, trash), bottom-left
+  **media widget** (mpris track card), bottom-right **notifications
+  widget**. Dark translucent glass, accent #89B4FA, Inter.
+- `werlist99-sidebar` — system sidebar menu (user chip): Settings, System
+  Monitor, Display Settings, Network & Internet, Personalization, Power
+  Options, Lock Screen, Switch User, Log Out, Restart, Sleep, Shut Down
+  (rofi/zenity/text fallbacks).
+- `werlist99-stats` — CPU/GPU/RAM pill for Waybar (proc + amdgpu/nvidia
+  sysfs), `--text` mode.
+- `werlist99-notifications-widget` — notification card (makoctl history),
+  `--open` popup + `--clear`.
+- `werlist99-quicksettings --panel` — "Quick Controls" dialog (zenity
+  forms): WiFi/Bluetooth/Dark Mode/DND/Battery Saver/Night Light toggles +
+  Brightness/Volume sliders + "More Settings"; auto-selected UI when no
+  args (panel > rofi > text).
+- `werlist99-layout` now installs full layout themes (waybar config +
+  style.css) from `/usr/share/werlist99/layouts/<name>/waybar/` with the
+  JSON-generation fallback; `werlist99-base` PKGBUILD ships them.
+
+### Changed
+- layouts.json: `nova` preset (6 total); CI validates the nova theme files
+  and its 4-bar JSON; unit tests extended (layout theme install, sidebar,
+  stats, notifications) — 79 -> 92.
+
 ## [Unreleased] - V4.2 (idea batch: 12 features shipped)
 
 ### Added — new tools (each with script + config + router + tests + docs)

@@ -65,10 +65,51 @@ case "${1:-}" in
     --list)
         actions
         ;;
+    --panel)
+        # "Quick Controls" dialog: toggle checkboxes + brightness/volume sliders
+        have zenity || { echo "!! zenity not installed (use --list)" >&2; exit 1; }
+        vals="$(zenity --forms --title="Quick Controls" --width=380 \
+            --add-checkbox="WiFi" \
+            --add-checkbox="Bluetooth" \
+            --add-checkbox="Dark Mode" \
+            --add-checkbox="Do Not Disturb" \
+            --add-checkbox="Battery Saver" \
+            --add-checkbox="Night Light" \
+            2>/dev/null || true)"
+        [ -n "$vals" ] || exit 0
+        IFS='|' read -r wifi bt dark dnd saver night <<< "$vals"
+        if [ "$wifi" = TRUE ]; then nmcli radio wifi on 2>/dev/null || true
+        else nmcli radio wifi off 2>/dev/null || true; fi
+        if [ "$bt" = TRUE ]; then rfkill unblock bluetooth 2>/dev/null || true
+        else rfkill block bluetooth 2>/dev/null || true; fi
+        if [ "$dark" = TRUE ]; then "$W/werlist99-settings" --user set theme.dark true 2>/dev/null || true
+        else "$W/werlist99-settings" --user set theme.dark false 2>/dev/null || true; fi
+        if [ "$dnd" = TRUE ] && [ "$(dnd_state)" != on ]; then "$W/werlist99-dnd" on || true; fi
+        if [ "$dnd" = FALSE ] && [ "$(dnd_state)" = on ]; then "$W/werlist99-dnd" off || true; fi
+        if [ "$saver" = TRUE ]; then "$W/werlist99-power" saver >/dev/null 2>&1 || true; fi
+        if [ "$night" = TRUE ] && [ "$(night_state)" != on ]; then "$W/werlist99-autonight" on || true; fi
+        if [ "$night" = FALSE ] && [ "$(night_state)" = on ]; then "$W/werlist99-autonight" off || true; fi
+        bri="$(zenity --scale --title='Brightness' --value=70 --min-value=0 --max-value=100 2>/dev/null || true)"
+        if [ -n "$bri" ]; then brightnessctl set "$bri%" 2>/dev/null || true; fi
+        vol="$(zenity --scale --title='Volume' --value=60 --min-value=0 --max-value=100 2>/dev/null || true)"
+        if [ -n "$vol" ]; then
+            wpctl set-volume @DEFAULT_AUDIO_SINK@ "$vol%" 2>/dev/null \
+                || pactl set-sink-volume @DEFAULT_SINK@ "$vol%" 2>/dev/null || true
+        fi
+        zenity --question --title='Quick Controls' --text='Open full Settings?' \
+            --ok-label='More Settings' --cancel-label='Close' 2>/dev/null \
+            && run_action "Full Settings" || true
+        ;;
     "")
-        have rofi || { echo "!! rofi not installed — use: werlist99-quicksettings --list" >&2; exit 1; }
-        choice="$(actions | rofi -dmenu -i -p "Quick Settings" -theme-str 'window {width: 460px;}' 2>/dev/null || true)"
-        [ -n "$choice" ] && run_action "$choice"
+        # auto UI: panel (zenity) > rofi list > text
+        if have zenity && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+            exec "$0" --panel
+        elif have rofi; then
+            choice="$(actions | rofi -dmenu -i -p "Quick Settings" -theme-str 'window {width: 460px;}' 2>/dev/null || true)"
+            [ -n "$choice" ] && run_action "$choice"
+        else
+            actions
+        fi
         ;;
     *)
         run_action "$1"

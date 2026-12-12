@@ -1,0 +1,80 @@
+#!/bin/bash
+#
+# werlist99-sidebar - system sidebar menu (top-bar user chip / design ref)
+# User card actions: settings, monitor, display, network, personalization,
+# power options, lock, switch user, logout, restart, sleep, shut down.
+#
+# Usage:
+#   werlist99-sidebar             open menu (rofi; fallback: zenity; else print)
+#   werlist99-sidebar --print     list actions as text
+#
+set -euo pipefail
+
+W="${WERLIST99_BIN:-/usr/local/bin}"
+have() { command -v "$1" >/dev/null 2>&1; }
+
+ACTIONS=(
+    "⚙  Settings"
+    "📊  System Monitor"
+    "🖥  Display Settings"
+    "🌐  Network && Internet"
+    "🎨  Personalization"
+    "🔋  Power Options"
+    "---"
+    "🔒  Lock Screen"
+    "🔄  Switch User"
+    "🚪  Log Out"
+    "🔁  Restart"
+    "😴  Sleep"
+    "⏻  Shut Down"
+)
+
+run_action() {
+    case "$1" in
+        *"Display Settings"*) setsid sh -c 'nwg-displays || wlr-randr' >/dev/null 2>&1 & ;;
+        *"System Monitor"*) setsid sh -c 'btop || lxtask || htop' >/dev/null 2>&1 & ;;
+        *"Network"*)        setsid nm-connection-editor >/dev/null 2>&1 & ;;
+        *Personalization*) ( setsid "${WERLIST99_SETTINGS_GUI:-werlist99-settings-gui}" >/dev/null 2>&1 & ) || \
+                           ( setsid "$W/werlist99-quicksettings" >/dev/null 2>&1 & ) || true ;;
+        *Settings*)        ( setsid "${WERLIST99_SETTINGS_GUI:-werlist99-settings-gui}" >/dev/null 2>&1 & ) || \
+                           ( setsid "$W/werlist99-settings" >/dev/null 2>&1 & ) || true ;;
+        *"Power Options"*)
+            mode="$(printf 'performance\nbalanced\nsaver\n' | rofi -dmenu -p 'Power Mode' 2>/dev/null || echo balanced)"
+            "$W/werlist99-power" "$mode"
+            ;;
+        *"Lock Screen"*)   setsid sh -c 'swaylock || i3lock' >/dev/null 2>&1 & ;;
+        *"Switch User"*)   dm-tool switch-to-greeter 2>/dev/null || loginctl lock-sessions 2>/dev/null || true ;;
+        *"Log Out"*)       labwc --exit 2>/dev/null || loginctl terminate-user "$USER" 2>/dev/null || true ;;
+        *Restart*)         systemctl reboot ;;
+        *Sleep*)           systemctl suspend ;;
+        *"Shut Down"*)     systemctl poweroff ;;
+        *) return 1 ;;
+    esac
+}
+
+print_actions() {
+    printf '%s\n' "${ACTIONS[@]}" | grep -v '^---$'
+}
+
+case "${1:-}" in
+    --print)
+        print_actions
+        ;;
+    "")
+        if have rofi; then
+            choice="$(printf '%s\n' "${ACTIONS[@]}" | rofi -dmenu -i -p "Nova User" \
+                -theme-str 'window {width: 320px;} listview {lines: 12;}' 2>/dev/null || true)"
+            [ -n "$choice" ] && run_action "$choice"
+        elif have zenity; then
+            choice="$(print_actions | zenity --list --title='System Menu' \
+                --column='Action' --height=420 --width=300 2>/dev/null || true)"
+            [ -n "$choice" ] && run_action "$choice"
+        else
+            print_actions
+        fi
+        ;;
+    *)
+        echo "usage: werlist99-sidebar [--print]" >&2
+        exit 1
+        ;;
+esac

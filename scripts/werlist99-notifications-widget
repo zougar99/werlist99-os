@@ -1,0 +1,52 @@
+#!/bin/bash
+#
+# werlist99-notifications-widget - notifications card (waybar custom/notif)
+# Shows recent notification count via makoctl history; click opens the list.
+#
+# Usage:
+#   werlist99-notifications-widget           JSON for waybar
+#   werlist99-notifications-widget --open    show recent notifications (rofi)
+#   werlist99-notifications-widget --clear   clear notification history
+#
+set -uo pipefail
+
+recent() {
+    if command -v makoctl >/dev/null 2>&1; then
+        makoctl list 2>/dev/null | grep -cE '^\s*Notification' || echo 0
+    else
+        echo 0
+    fi
+}
+
+case "${1:-}" in
+    --open)
+        if command -v makoctl >/dev/null 2>&1; then
+            list="$(makoctl list 2>/dev/null | sed 's/^[[:space:]]*//' | grep . | head -20)"
+            [ -n "$list" ] || list="No recent notifications"
+        else
+            list="No recent notifications"
+        fi
+        if command -v rofi >/dev/null 2>&1; then
+            printf '%s\n' "$list" | rofi -dmenu -p "Notifications" >/dev/null 2>&1 || true
+        else
+            printf '%s\n' "$list"
+        fi
+        ;;
+    --clear)
+        command -v makoctl >/dev/null 2>&1 && makoctl dismiss -a 2>/dev/null
+        command -v makoctl >/dev/null 2>&1 && makoctl history -c 2>/dev/null
+        echo "notifications cleared"
+        ;;
+    "")
+        n="$(recent)"
+        if [ "${n:-0}" -gt 0 ]; then
+            printf '{"text":"󰂚  %s notification(s)","tooltip":"Click to view, right-click to clear","class":"notif-new"}\n' "$n"
+        else
+            printf '{"text":"󰂚  Notifications","tooltip":"No new notifications","class":"notif"}\n'
+        fi
+        ;;
+    *)
+        echo "usage: werlist99-notifications-widget [--open|--clear]" >&2
+        exit 1
+        ;;
+esac
