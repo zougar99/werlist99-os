@@ -57,4 +57,13 @@
     <other-files/><text-files/>
     <startup-notify/>
   </action>
+  <action>
+    <icon>edit-delete</icon>
+    <name>Secure delete (shred)</name>
+    <unique-id>werlist99-shred</unique-id>
+    <command>werlist99-shred %F</command>
+    <description>Overwrite and delete securely</description>
+    <Patterns>*</Patterns>
+    <Directories>true</Directories>
+  </action>
 </actions>

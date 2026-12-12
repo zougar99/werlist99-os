@@ -1,0 +1,76 @@
+#!/bin/bash
+#
+# werlist99-quicksettings - quick settings panel (Waybar click / Win+Q)
+# Rofi popup with live toggles: WiFi, Bluetooth, DND, night light, gaming
+# mode, volume, brightness, layout, lock, screenshot, settings.
+#
+# Usage:
+#   werlist99-quicksettings            open the panel (rofi)
+#   werlist99-quicksettings --list    list available actions (text)
+#   werlist99-quicksettings <action>  run one action directly
+#
+set -euo pipefail
+
+have() { command -v "$1" >/dev/null 2>&1; }
+W="${WERLIST99_BIN:-/usr/local/bin}"
+
+state_icon() { # state_icon <on|off> -> glyph
+    [ "$1" = on ] && echo "●" || echo "○"
+}
+
+wifi_state()   { nmcli radio wifi 2>/dev/null | grep -q enabled && echo on || echo off; }
+bt_state()     { rfkill list bluetooth 2>/dev/null | grep -q 'Soft blocked: no' && echo on || echo off; }
+dnd_state()    { "$W/werlist99-dnd" status 2>/dev/null | grep -q 'ON' && echo on || echo off; }
+night_state()  { "$W/werlist99-autonight" status 2>/dev/null | grep -qi 'on' && echo on || echo off; }
+gaming_state() { [ -f /var/run/werlist99-gaming.state ] && echo on || echo off; }
+
+actions() { # print: <label> per line
+    echo "$(state_icon "$(wifi_state)")  WiFi"
+    echo "$(state_icon "$(bt_state)")  Bluetooth"
+    echo "$(state_icon "$(dnd_state)")  Do Not Disturb"
+    echo "$(state_icon "$(night_state)")  Night Light"
+    echo "$(state_icon "$(gaming_state)")  Gaming Mode"
+    echo "🔊  Volume Up"
+    echo "🔉  Volume Down"
+    echo "🔇  Mute"
+    echo "☀  Brightness Up"
+    echo "🌙  Brightness Down"
+    echo "🖼  Layout Preset"
+    echo "🔒  Lock Screen"
+    echo "📷  Screenshot"
+    echo "⚙  Full Settings"
+}
+
+run_action() {
+    case "$1" in
+        *WiFi*)           nmcli radio wifi on 2>/dev/null || nmcli radio wifi off 2>/dev/null || true ;;
+        *Bluetooth*)      rfkill unblock bluetooth 2>/dev/null || rfkill block bluetooth 2>/dev/null || true ;;
+        *"Do Not Disturb"*) "$W/werlist99-dnd" toggle ;;
+        *"Night Light"*)  [ "$(night_state)" = on ] && "$W/werlist99-autonight" off || "$W/werlist99-autonight" on ;;
+        *"Gaming Mode"*)  "$W/werlist99-mode" gaming "$([ "$(gaming_state)" = on ] && echo off || echo on)" ;;
+        *"Volume Up"*)    wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+ 2>/dev/null || pactl set-sink-volume @DEFAULT_SINK@ +5% 2>/dev/null || true ;;
+        *"Volume Down"*)  wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- 2>/dev/null || pactl set-sink-volume @DEFAULT_SINK@ -5% 2>/dev/null || true ;;
+        *Mute*)           wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle 2>/dev/null || pactl set-sink-mute @DEFAULT_SINK@ toggle 2>/dev/null || true ;;
+        *"Brightness Up"*)   brightnessctl set +5% 2>/dev/null || true ;;
+        *"Brightness Down"*) brightnessctl set 5%- 2>/dev/null || true ;;
+        *"Layout Preset"*) "$W/werlist99-layout" list | rofi -dmenu -p "Layout" 2>/dev/null | awk '{print $1}' | xargs -r "$W/werlist99-layout" set ;;
+        *"Lock Screen"*)  swaylock 2>/dev/null || i3lock 2>/dev/null || true ;;
+        *Screenshot*)     grim -g "$(slurp 2>/dev/null)" - 2>/dev/null | swappy -f - 2>/dev/null || true ;;
+        *"Full Settings"*) "$W/werlist99-settings" 2>/dev/null || werlist99-settings-gui 2>/dev/null || true ;;
+        *) echo "unknown action: $1" >&2; return 1 ;;
+    esac
+}
+
+case "${1:-}" in
+    --list)
+        actions
+        ;;
+    "")
+        have rofi || { echo "!! rofi not installed — use: werlist99-quicksettings --list" >&2; exit 1; }
+        choice="$(actions | rofi -dmenu -i -p "Quick Settings" -theme-str 'window {width: 460px;}' 2>/dev/null || true)"
+        [ -n "$choice" ] && run_action "$choice"
+        ;;
+    *)
+        run_action "$1"
+        ;;
+esac

@@ -11,16 +11,16 @@
 
 | # | Idea | What / why | Effort |
 |---|------|-----------|--------|
-| 1 | **Welcome GUI** | First-run tour app (Qt/QML): theme, layout preview, personality, window buttons — the planned P0 | M |
-| 2 | **Quick Settings panel** | Waybar popup with WiFi / Bluetooth / DND / volume / brightness sliders (currently `werlist99-control-center` opens the full Settings app) | M |
+| 1 | ✅ **Welcome GUI** | First-run tour app (Qt/QML): theme, layout preview, personality, window buttons — the planned P0 | M |
+| 2 | ✅ **Quick Settings panel** | Waybar popup with WiFi / Bluetooth / DND / volume / brightness sliders (currently `werlist99-control-center` opens the full Settings app) | M |
 | 3 | **Widgets dashboard** | Slide-over panel: calendar, weather, system monitor, sticky notes (macOS Notification Center style) | L |
 | 4 | **Window snapping quarters** | Win+arrows → half/quarter tiling with animated preview (FancyZones-like) | S |
-| 5 | **Win+1..9 pinned launchers** | Launch pinned taskbar apps by number | S |
-| 6 | **Global shortcuts cheat-sheet** | Hold Win (or F1) → overlay with all keybindings | S |
+| 5 | ✅ **Win+1..9 pinned launchers** | Launch pinned taskbar apps by number | S |
+| 6 | ✅ **Global shortcuts cheat-sheet** | Hold Win (or F1) → overlay with all keybindings | S |
 | 7 | **Dynamic wallpapers** | Day/night wallpaper pairs switching by sunset time (pairs with auto-night) | S |
 | 8 | **Real dock (macOS layout)** | nwg-dock wrapped + branded for the macOS preset | M |
 | 9 | **Exposé / window overview** | True grid overview (like GNOME) replacing the rofi fallback | L |
-| 10 | **Screen recorder** | One shortcut: wf-recorder region capture + tray indicator | S |
+| 10 | ✅ **Screen recorder** | One shortcut: wf-recorder region capture + tray indicator | S |
 | 11 | **Color picker** | Win+Shift+C → pick any pixel, copy hex/rgb to clipboard | S |
 | 12 | **Emoji + GIF picker** | Standalone rofi emoji browser (search plugin already exists) | S |
 
@@ -28,22 +28,22 @@
 
 | # | Idea | What / why | Effort |
 |---|------|-----------|--------|
-| 13 | **AUR layer** | `werlist99 aur setup` bootstraps yay/paru + curated optional AUR list (grub-btrfs, rofi-wayland, ananicy-cpp) | M |
+| 13 | ✅ **AUR layer** | `werlist99 aur setup` bootstraps yay/paru + curated optional AUR list (grub-btrfs, rofi-wayland, ananicy-cpp) | M |
 | 14 | **Kernel manager** | `werlist99 kernel` + Settings page: switch linux / linux-zen / linux-rt with one click | M |
 | 15 | **Driver manager** | Detect GPU/WiFi hardware, suggest NVIDIA/mesa/firmware packages (like ubuntu-drivers) | M |
 | 16 | **`werlist99 doctor --fix`** | Auto-repair mode: failed units, broken mirrors, disk pressure, orphan packages | M |
-| 17 | **Smart mirrors** | reflector integration: rank fastest Arch mirrors weekly | S |
+| 17 | ✅ **Smart mirrors** | reflector integration: rank fastest Arch mirrors weekly | S |
 | 18 | **A/B snapshot boot** | grub-btrfs entries + "boot into snapshot" from GRUB (recovery UX like Android) | M |
 | 19 | **Secure Boot helper** | `werlist99 secureboot` — sbctl key enrollment wizard | M |
 | 20 | **Benchmark suite** | `werlist99 bench` — CPU/RAM/disk scores, stored per release, regression tracking | M |
-| 21 | **Power profiles** | power-saver / balanced / performance modes (tlp + CPU governor), battery-aware | S |
+| 21 | ✅ **Power profiles** | power-saver / balanced / performance modes (tlp + CPU governor), battery-aware | S |
 | 22 | **TUI recovery shell** | If the desktop fails to start, a friendly curses menu (snapshot rollback, driver fallback, terminal) | L |
 
 ## 3. Branded apps (open-source cores, Werlist99 UI)
 
 | # | Idea | What / why | Effort |
 |---|------|-----------|--------|
-| 23 | **Werlist99 Store** | Unified app browser: pacman + Flatpak + AUR search, one-click install (biggest user-facing win) | L |
+| 23 | ✅ **Werlist99 Store** | Unified app browser: pacman + Flatpak + AUR search, one-click install (biggest user-facing win) | L |
 | 24 | **System Monitor GUI** | Qt front-end over btop/psutil: CPU, RAM, network, per-app kill | M |
 | 25 | **Notes** | Minimal markdown notes app with sync folder (pairs with dotfiles) | M |
 | 26 | **Screenshot studio** | grim+slurp+swappy polish: annotate, blur, share to clipboard in one flow | S |
@@ -54,7 +54,7 @@
 
 | # | Idea | What / why | Effort |
 |---|------|-----------|--------|
-| 29 | **AI in Smart Search** | `ask:` prefix in the search bar → ollama answer inline (local, offline) | S |
+| 29 | ✅ **AI in Smart Search** | `ask:` prefix in the search bar → ollama answer inline (local, offline) | S |
 | 30 | **Natural-language settings** | "make it darker / switch to gaming mode" → applied via ollama tool calls | M |
 | 31 | **Smart summaries** | Summarize clipboard article / PDF in the private assistant | M |
 
@@ -73,7 +73,7 @@
 |---|------|-----------|--------|
 | 36 | **Mic/cam indicators** | Waybar dot + notification when an app accesses mic/camera/clipboard | M |
 | 37 | **Per-app network control** | Extend firewall presets: block internet per app (nftables owner match) | M |
-| 38 | **Secure delete** | "Shred" right-click action in Thunar + trash auto-shred policy | S |
+| 38 | ✅ **Secure delete** | "Shred" right-click action in Thunar + trash auto-shred policy | S |
 | 39 | **Encrypted vault GUI** | gocryptfs folder: mount/unlock from the tray, auto-lock on idle | M |
 | 40 | **Privacy report** | Weekly summary: blocked trackers, firewall hits, app sandbox usage | M |
 
@@ -82,7 +82,7 @@
 | # | Idea | What / why | Effort |
 |---|------|-----------|--------|
 | 41 | **Website + docs site** | GitHub Pages: landing page + rendered docs (mkdocs) | M |
-| 42 | **Release automation** | GH Actions: build + sign ISO on tag, publish GitHub Release with checksums | M |
+| 42 | ✅ **Release automation** | GH Actions: build + sign ISO on tag, publish GitHub Release with checksums | M |
 | 43 | **GPG-signed ISOs + repo** | Sign artifacts with the project key; publish the public key | S |
 | 44 | **AUR submission** | Publish `werlist99-settings` + `werlist99-base` to the AUR | S |
 | 45 | **Translation platform** | Weblate/Crowdin for the Settings app + docs (English base today) | M |

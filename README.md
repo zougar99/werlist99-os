@@ -114,7 +114,7 @@ werlist99 vault init|run|list|restore|status      # borg backups
 werlist99 dnd on|off|status|toggle                # Do Not Disturb
 
 # Tools
-werlist99 search "<query>"                        # calc/hash/color/emoji/files
+werlist99 search "<query>"                        # calc/hash/color/emoji/files/ask
 werlist99 clipboard list|search|clear|snippet
 werlist99 passwd login|format|sudo|type           # password manager
 werlist99 migrate detect|files|bookmarks|all      # Windows migration
@@ -125,6 +125,17 @@ werlist99 touch status|tablet|keyboard            # touch & stylus
 werlist99 wallpaper-video set|pause|reset         # video wallpaper
 werlist99 ask "<question>"                        # local AI assistant (ollama)
 werlist99 bus get|set|features|run|status         # settings D-Bus service
+
+# Quick tools (Win+Q / Win+H / Win+R / Win+1..9)
+werlist99 quicksettings [action]|--list           # quick toggles panel
+werlist99 shortcuts [--print]                     # keyboard cheat-sheet
+werlist99 record start|stop|toggle|status         # screen recorder
+werlist99 launch <1-9>                            # pinned app launchers
+werlist99 power status|performance|balanced|saver # power profiles
+werlist99 shred <files>|--dir|--freespace         # secure delete
+werlist99 store search|install|remove|update|rofi # unified app store
+werlist99 aur setup|list|search|install           # curated AUR layer
+werlist99 mirrors rank|apply|backup|restore       # smart Arch mirrors
 ```
 
 ---

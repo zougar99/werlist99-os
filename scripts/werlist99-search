@@ -9,6 +9,7 @@
 #   hash:<text>   md5/sha256              color:#hex   color info
 #   :<name>:      emoji lookup            cmd:<name>   launch app
 #   set:<key>     read a setting          file:<q>     plocate search
+#   ask:<q>       local AI assistant (ollama)
 # Shortcut: Win+Space (labwc keybind)
 #
 set -euo pipefail
@@ -86,6 +87,12 @@ run_plugins() { # run_plugins <raw>
         set:*)     /usr/local/bin/werlist99-settings --user get "${q#set:}" 2>/dev/null \
                        || echo "unknown setting: ${q#set:}" ;;
         file:*)    command -v plocate >/dev/null 2>&1 && plocate -l 10 "${q#file:}" 2>/dev/null || echo "file: install plocate" ;;
+        ask:*)     if command -v ollama >/dev/null 2>&1 && pgrep -x ollama >/dev/null 2>&1; then
+                       ollama run "${WERLIST99_AI_MODEL:-llama3:8b}" "${q#ask:}" 2>/dev/null \
+                           || echo "!! assistant error (see: werlist99 ask status)"
+                   else
+                       echo "ask: local assistant offline (install: werlist99 ask install)"
+                   fi ;;
         *)         # default: calculator attempt + app match
                    if [[ "$q" =~ ^[0-9.+\-*/%^()\s]+$ ]] && [[ "$q" =~ [0-9] ]]; then
                        calc "$q"

@@ -1,0 +1,35 @@
+#!/bin/bash
+#
+# werlist99-shortcuts - keyboard shortcuts cheat-sheet (Win+S)
+# Overlay listing every Werlist99 keybinding.
+#
+# Usage:
+#   werlist99-shortcuts            show as rofi overlay
+#   werlist99-shortcuts --print    print as text (terminal/CI)
+#
+# Config: /etc/werlist99/shortcuts.conf   (<keys> | <description> per line)
+#
+set -euo pipefail
+
+conf="${WERLIST99_SHORTCUTS_CONF:-/etc/werlist99/shortcuts.conf}"
+
+sheet() {
+    grep -E '^[^#]' "$conf" 2>/dev/null | while IFS='|' read -r keys desc; do
+        printf '%-14s %s\n' "$(echo "$keys" | xargs)" "$(echo "$desc" | xargs)"
+    done
+}
+
+case "${1:-}" in
+    --print)
+        sheet
+        ;;
+    "")
+        command -v rofi >/dev/null 2>&1 || { sheet; exit 0; }
+        sheet | rofi -dmenu -i -p "Keyboard Shortcuts" \
+            -theme-str 'window {width: 620px;} listview {lines: 16;}' >/dev/null 2>&1 || true
+        ;;
+    *)
+        echo "usage: werlist99-shortcuts [--print]" >&2
+        exit 1
+        ;;
+esac

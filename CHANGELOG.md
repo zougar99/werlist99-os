@@ -1,5 +1,43 @@
 # Werlist99 OS Changelog
 
+## [Unreleased] - V4.2 (idea batch: 12 features shipped)
+
+### Added — new tools (each with script + config + router + tests + docs)
+- `werlist99-welcome` — full first-run tour (roadmap P0): 5 skippable
+  screens (theme, layout preset live-set, keyboard personality, window
+  buttons, optional software), zenity/rofi/text fallbacks,
+  `WERLIST99_FIRST_RUN` flag with `--force`/`--reset`.
+- `werlist99-quicksettings` (Win+Q) — rofi quick-toggles panel: WiFi,
+  Bluetooth, DND, night light, gaming mode, volume, brightness, layout
+  picker, lock, screenshot, full settings; `--list` for CLI.
+  `werlist99-control-center` now opens it (falls back to Settings app).
+- `werlist99-store` — unified app store over pacman + Flatpak + AUR:
+  search/info/install/remove/list/update + rofi picker (`store.conf`).
+- `werlist99-aur` — curated AUR layer: setup (builds yay via makepkg),
+  list (`aur.conf`), search (helper or AUR RPC fallback), info, install.
+- `werlist99-mirrors` — smart mirrors (reflector): rank/apply/backup/
+  restore/status with timestamped backups.
+- `werlist99-record` (Win+R) — screen recorder: wf-recorder + slurp region,
+  toggle/status, output to ~/Videos.
+- `werlist99-launch` (Win+1..9) — pinned app launchers (`pinned.conf`,
+  `WERLIST99_LAUNCH_DRYRUN` for tests).
+- `werlist99-shortcuts` (Win+H) — keyboard cheat-sheet overlay
+  (`shortcuts.conf`), `--print` for terminal.
+- `werlist99-power` — power profiles: performance/balanced/saver (CPU
+  governor + tlp), state per user.
+- `werlist99-shred` — secure delete (GNU shred, 3 passes): files, `--dir`,
+  `--freespace`; wired as a Thunar right-click action.
+- Smart search `ask:` prefix — inline local AI answers via ollama.
+- `.github/workflows/release.yml` — tag-triggered ISO builds (3 editions,
+  archiso container) + checksums published as a GitHub Release.
+
+### Changed
+- labwc `rc.xml`: Win+Q quicksettings, Win+H cheat-sheet, Win+R record,
+  Win+1..9 pinned launchers (skel + configs copies unified).
+- Thunar `uca.xml`: "Secure delete (shred)" action.
+- README CLI reference extended; `docs/IDEAS.md` items marked done (12/47).
+- CI script inventory: 44 → 53; unit tests 49 → 79.
+
 ## [Unreleased] - V4.1 (English-only project)
 
 ### Changed — everything in English

@@ -1,0 +1,29 @@
+#!/bin/bash
+#
+# werlist99-launch - pinned app launcher (Win+1..9, spec §15 idea 10)
+# Launches the app pinned to slot N in /etc/werlist99/pinned.conf.
+#
+# Usage: werlist99-launch <1-9>
+#
+# Config: /etc/werlist99/pinned.conf   (<slot>=<command> per line)
+# Env:    WERLIST99_LAUNCH_DRYRUN=1    print the command instead of running
+#
+set -euo pipefail
+
+conf="${WERLIST99_PINNED_CONF:-/etc/werlist99/pinned.conf}"
+slot="${1:-}"
+
+case "$slot" in
+    [1-9]) ;;
+    *) echo "usage: werlist99-launch <1-9>" >&2; exit 1 ;;
+esac
+
+cmd="$(grep -E "^${slot}=" "$conf" 2>/dev/null | head -1 | cut -d= -f2- || true)"
+[ -n "$cmd" ] || { echo "!! no app pinned to slot $slot (edit $conf)" >&2; exit 1; }
+
+if [ "${WERLIST99_LAUNCH_DRYRUN:-0}" = 1 ]; then
+    echo "$cmd"
+    exit 0
+fi
+
+exec setsid $cmd >/dev/null 2>&1 &

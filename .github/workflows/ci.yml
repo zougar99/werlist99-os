@@ -100,6 +100,9 @@ jobs:
                    werlist99-sandbox werlist99-touch werlist99-wallpaper-video \
                    werlist99-migrate werlist99-dnd werlist99-firewall \
                    werlist99-private werlist99-battery \
+                   werlist99-store werlist99-aur werlist99-quicksettings \
+                   werlist99-shortcuts werlist99-record werlist99-launch \
+                   werlist99-power werlist99-shred werlist99-mirrors \
                    werlist99-bus werlist99-update werlist99-update-check; do
             test -f "scripts/$s" || { echo "missing scripts/$s"; exit 1; }
           done

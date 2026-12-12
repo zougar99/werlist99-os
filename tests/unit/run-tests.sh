@@ -165,6 +165,79 @@ echo "== gaming status module =="
 run "$SCRIPTS/werlist99-gaming-status"
 expect_contains "waybar JSON shape" "$LAST_OUT" "gaming-off"
 
+echo "== welcome tour =="
+export WERLIST99_FIRST_RUN="$TMP/first-run"
+run "$SCRIPTS/werlist99-welcome"
+expect_rc "welcome runs first time" "$RC" 0
+[ "$(cat "$TMP/first-run" 2>/dev/null)" = "done" ] && ok "welcome writes done flag" || bad "welcome writes done flag"
+run "$SCRIPTS/werlist99-welcome"
+expect_eq "welcome skips when done" "$LAST_OUT" ""
+run "$SCRIPTS/werlist99-welcome" --reset
+[ ! -f "$TMP/first-run" ] && ok "welcome --reset clears flag" || bad "welcome --reset clears flag"
+
+echo "== quick settings =="
+run "$SCRIPTS/werlist99-quicksettings" --list
+expect_contains "qs lists WiFi" "$LAST_OUT" "WiFi"
+expect_contains "qs lists DND" "$LAST_OUT" "Do Not Disturb"
+expect_contains "qs lists gaming" "$LAST_OUT" "Gaming Mode"
+expect_fail "qs rejects unknown action" "$SCRIPTS/werlist99-quicksettings" bogus-action
+
+echo "== app store =="
+expect_fail "store rejects empty" "$SCRIPTS/werlist99-store"
+expect_fail "store search needs query" "$SCRIPTS/werlist99-store" search
+run "$SCRIPTS/werlist99-store" list
+expect_rc "store list exits 0" "$RC" 0
+
+echo "== AUR layer =="
+export WERLIST99_AUR_CONF="$ROOT/build/archiso/airootfs/etc/werlist99/aur.conf"
+run "$SCRIPTS/werlist99-aur" list
+expect_contains "aur list shows curated pkg" "$LAST_OUT" "grub-btrfs"
+expect_fail "aur rejects empty" "$SCRIPTS/werlist99-aur"
+expect_fail "aur install needs pkg" "$SCRIPTS/werlist99-aur" install
+
+echo "== mirrors =="
+export MIRRORLIST="$TMP/mirrorlist"
+export MIRRORLIST_BACKUP_DIR="$TMP/mirror-backups"
+printf 'Server = https://mirror.example/archlinux/$repo/os/$arch\n' > "$MIRRORLIST"
+run "$SCRIPTS/werlist99-mirrors" status
+expect_contains "mirrors status counts" "$LAST_OUT" "Mirrors:    1"
+run "$SCRIPTS/werlist99-mirrors" backup
+expect_contains "mirrors backup works" "$LAST_OUT" "Backup:"
+expect_fail "mirrors rejects unknown cmd" "$SCRIPTS/werlist99-mirrors" bogus
+
+echo "== screen recorder =="
+run "$SCRIPTS/werlist99-record" status
+expect_contains "record starts OFF" "$LAST_OUT" "OFF"
+expect_fail "record rejects unknown cmd" "$SCRIPTS/werlist99-record" bogus
+
+echo "== pinned launchers =="
+export WERLIST99_PINNED_CONF="$ROOT/build/archiso/airootfs/etc/werlist99/pinned.conf"
+export WERLIST99_LAUNCH_DRYRUN=1
+run "$SCRIPTS/werlist99-launch" 1
+expect_eq "launch slot 1 dry-run" "$LAST_OUT" "firefox"
+expect_fail "launch rejects empty slot" "$SCRIPTS/werlist99-launch" 9
+expect_fail "launch rejects bad slot" "$SCRIPTS/werlist99-launch" x
+
+echo "== shortcuts overlay =="
+export WERLIST99_SHORTCUTS_CONF="$ROOT/build/archiso/airootfs/etc/werlist99/shortcuts.conf"
+run "$SCRIPTS/werlist99-shortcuts" --print
+expect_contains "shortcuts lists Win+Q" "$LAST_OUT" "Win+Q"
+expect_contains "shortcuts lists pinned" "$LAST_OUT" "Win+1..9"
+expect_fail "shortcuts rejects bad arg" "$SCRIPTS/werlist99-shortcuts" bogus
+
+echo "== power profiles =="
+export WERLIST99_POWER_CONF="$TMP/power.conf"
+run "$SCRIPTS/werlist99-power" status
+expect_contains "power status prints profile" "$LAST_OUT" "Power profile:"
+expect_fail "power rejects bad profile" "$SCRIPTS/werlist99-power" turbo
+
+echo "== secure delete =="
+expect_fail "shred rejects empty" "$SCRIPTS/werlist99-shred"
+touch "$TMP/secret.txt"
+run "$SCRIPTS/werlist99-shred" "$TMP/secret.txt"
+expect_contains "shred deletes file" "$LAST_OUT" "shredded:"
+[ ! -f "$TMP/secret.txt" ] && ok "shredded file is gone" || bad "shredded file is gone"
+
 echo "== pacman repo builder =="
 export REPO_DIR="$TMP/repo"
 expect_fail "repo-build rejects empty pool" "$SCRIPTS/werlist99-repo-build"

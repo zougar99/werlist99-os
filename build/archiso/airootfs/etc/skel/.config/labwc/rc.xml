@@ -1,11 +1,29 @@
 <?xml version="1.0"?>
-<!-- Werlist99 OS - labwc skel config (V2) -->
+<!--
+  Werlist99 OS - labwc configuration (V2)
+  Windows 11 behavior + macOS looks: W-d show desktop, W-Left/Right snap,
+  W-Up maximize, A-Tab switching, W-Tab overview, W-f fullscreen.
+-->
 <labwc_config>
   <core>
     <decoration>server</decoration>
     <gap>8</gap>
     <adaptiveSync>true</adaptiveSync>
   </core>
+
+  <resistance>
+    <screenEdgeStrength>20</screenEdgeStrength>
+  </resistance>
+
+  <focus>
+    <followMouse>no</followMouse>
+    <raiseOnFocus>yes</raiseOnFocus>
+  </focus>
+
+  <placement>
+    <policy>cascade</policy>
+  </placement>
+
   <theme>
     <name>Werlist99</name>
     <cornerRadius>12</cornerRadius>
@@ -14,22 +32,140 @@
     <inactiveColor>#2B2B2B</inactiveColor>
     <titleActiveColor>#FFFFFF</titleActiveColor>
     <titleInactiveColor>#A0A0A0</titleInactiveColor>
+    <borderWidth>1</borderWidth>
+    <paddingTop>4</paddingTop>
+    <paddingBottom>4</paddingBottom>
+    <paddingLeft>8</paddingLeft>
+    <paddingRight>8</paddingRight>
   </theme>
-  <font><name>Inter, sans-serif</name><size>10</size></font>
+
+  <font>
+    <name>Inter, sans-serif</name>
+    <size>10</size>
+  </font>
+
+  <mousebinds>
+    <context name="TitleBar">
+      <mousebind button="Left" action="Move" />
+      <mousebind button="Left" action="DoubleClick">
+        <action name="ToggleMaximize" />
+      </mousebind>
+      <mousebind button="Right" action="Press">
+        <action name="ShowMenu" menu="client-menu" />
+      </mousebind>
+    </context>
+  </mousebinds>
+
+  <menus>
+    <menu id="client-menu">
+      <item label="Maximize">
+        <action name="ToggleMaximize" />
+      </item>
+      <item label="Fullscreen">
+        <action name="ToggleFullscreen" />
+      </item>
+      <item label="Close">
+        <action name="Close" />
+      </item>
+    </menu>
+  </menus>
+
   <keybinds>
-    <keybind key="W-Return"><action name="Execute" command="foot" /></keybind>
-    <keybind key="W-Space"><action name="Execute" command="rofi -show drun" /></keybind>
-    <keybind key="W-d"><action name="ToggleShowDesktop" /></keybind>
-    <keybind key="W-Left"><action name="SnapToEdge" direction="left" /></keybind>
-    <keybind key="W-Right"><action name="SnapToEdge" direction="right" /></keybind>
-    <keybind key="W-Up"><action name="ToggleMaximize" /></keybind>
-    <keybind key="W-f"><action name="ToggleFullscreen" /></keybind>
-    <keybind key="A-Tab"><action name="NextWindow" /></keybind>
-    <keybind key="W-l"><action name="Execute" command="swaylock" /></keybind>
-    <keybind key="F12"><action name="Execute" command="werlist99-terminal" /></keybind>
-    <keybind key="Print"><action name="Execute" command="grim -g &quot;$(slurp)&quot; - | swappy -f -" /></keybind>
+    <!-- Win key = Mod4 (Super) -->
+    <keybind key="W-Return">
+      <action name="Execute" command="foot" />
+    </keybind>
+    <keybind key="W-Space">
+      <action name="Execute" command="rofi -show drun" />
+    </keybind>
+    <keybind key="W-d">
+      <action name="ToggleShowDesktop" />
+    </keybind>
+    <keybind key="W-Left">
+      <action name="SnapToEdge" direction="left" />
+    </keybind>
+    <keybind key="W-Right">
+      <action name="SnapToEdge" direction="right" />
+    </keybind>
+    <keybind key="W-Up">
+      <action name="ToggleMaximize" />
+    </keybind>
+    <keybind key="W-f">
+      <action name="ToggleFullscreen" />
+    </keybind>
+    <keybind key="A-Tab">
+      <action name="NextWindow" />
+    </keybind>
+    <keybind key="W-Tab">
+      <action name="Execute" command="werlist99-overview" />
+    </keybind>
+    <keybind key="W-l">
+      <action name="Execute" command="swaylock" />
+    </keybind>
+    <keybind key="F12">
+      <action name="Execute" command="werlist99-terminal" />
+    </keybind>
+    <keybind key="Print">
+      <action name="Execute" command="grim -g &quot;$(slurp)&quot; - | swappy -f -" />
+    </keybind>
+    <!-- Werlist99 OS feature shortcuts -->
+    <keybind key="W-v">
+      <action name="Execute" command="werlist99 clipboard list 15" />
+    </keybind>
+    <keybind key="W-g">
+      <action name="Execute" command="werlist99 focus status" />
+    </keybind>
+    <keybind key="W-a">
+      <action name="Execute" command="foot -e werlist99 ask &quot;How can I help?&quot;" />
+    </keybind>
+    <keybind key="W-s">
+      <action name="Execute" command="werlist99-search rofi" />
+    </keybind>
+    <keybind key="W-b">
+      <action name="Execute" command="werlist99-privacy dashboard" />
+    </keybind>
+    <!-- Werlist99 OS quick tools -->
+    <keybind key="W-q">
+      <action name="Execute" command="werlist99-quicksettings" />
+    </keybind>
+    <keybind key="W-h">
+      <action name="Execute" command="werlist99-shortcuts" />
+    </keybind>
+    <keybind key="W-r">
+      <action name="Execute" command="werlist99-record toggle" />
+    </keybind>
+    <keybind key="W-1">
+      <action name="Execute" command="werlist99-launch 1" />
+    </keybind>
+    <keybind key="W-2">
+      <action name="Execute" command="werlist99-launch 2" />
+    </keybind>
+    <keybind key="W-3">
+      <action name="Execute" command="werlist99-launch 3" />
+    </keybind>
+    <keybind key="W-4">
+      <action name="Execute" command="werlist99-launch 4" />
+    </keybind>
+    <keybind key="W-5">
+      <action name="Execute" command="werlist99-launch 5" />
+    </keybind>
+    <keybind key="W-6">
+      <action name="Execute" command="werlist99-launch 6" />
+    </keybind>
+    <keybind key="W-7">
+      <action name="Execute" command="werlist99-launch 7" />
+    </keybind>
+    <keybind key="W-8">
+      <action name="Execute" command="werlist99-launch 8" />
+    </keybind>
+    <keybind key="W-9">
+      <action name="Execute" command="werlist99-launch 9" />
+    </keybind>
   </keybinds>
+
   <windowRules>
-    <windowRule identifier="firefox"><action name="SetProperty" property="newStartup" value="maximized" /></windowRule>
+    <windowRule identifier="firefox">
+      <action name="SetProperty" property="newStartup" value="maximized" />
+    </windowRule>
   </windowRules>
 </labwc_config>

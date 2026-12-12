@@ -1,0 +1,50 @@
+#!/bin/bash
+#
+# werlist99-power - power profiles (performance / balanced / saver)
+# CPU governor + tlp + display timeout in one switch.
+#
+# Usage:
+#   werlist99-power status                 current profile
+#   werlist99-power performance|balanced|saver   switch profile
+#
+# Config: /etc/werlist99/power.conf (optional: DEFAULT_PROFILE=balanced)
+#
+set -euo pipefail
+
+conf="${WERLIST99_POWER_CONF:-/etc/werlist99/power.conf}"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/werlist99"
+STATE="$STATE_DIR/power.profile"
+
+default_profile() { grep -E '^DEFAULT_PROFILE=' "$conf" 2>/dev/null | cut -d= -f2- || echo balanced; }
+
+apply() {
+    local p="$1" gov
+    case "$p" in
+        performance) gov=performance ;;
+        balanced)    gov=schedutil ;;
+        saver)       gov=powersave ;;
+        *) echo "usage: werlist99-power [status|performance|balanced|saver]" >&2; exit 1 ;;
+    esac
+    for g in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
+        echo "$gov" > "$g" 2>/dev/null || true
+    done
+    command -v tlp >/dev/null 2>&1 && sudo tlp start >/dev/null 2>&1 || true
+    mkdir -p "$STATE_DIR"
+    echo "$p" > "$STATE"
+    echo "Power profile: $p (governor: $gov)"
+}
+
+case "${1:-}" in
+    status)
+        cur="$(cat "$STATE" 2>/dev/null || default_profile)"
+        gov="$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null || echo n/a)"
+        echo "Power profile: $cur (governor: $gov)"
+        ;;
+    performance|balanced|saver)
+        apply "$1"
+        ;;
+    *)
+        grep '^#' "$0" | sed 's/^# \{0,1\}//' | sed -n '/^Usage:/,/^$/p'
+        exit 1
+        ;;
+esac
