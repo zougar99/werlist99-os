@@ -211,13 +211,14 @@ pub fn check_settings_wiring(root: &Path) -> Result<usize> {
     )?;
     check.require(
         root.join("scripts/werlist99-settings-module").is_file()
-            && root.join("packages/werlist99-settings/module-template/manifest.json").is_file(),
+            && root
+                .join("packages/werlist99-settings/module-template/manifest.json")
+                .is_file(),
         "the QML module development helper and starter manifest must be tracked",
     )?;
     let welcome = fs::read_to_string(root.join("scripts/werlist99-welcome"))?;
-    let autostart = fs::read_to_string(
-        root.join("build/archiso/airootfs/etc/skel/.config/labwc/autostart"),
-    )?;
+    let autostart =
+        fs::read_to_string(root.join("build/archiso/airootfs/etc/skel/.config/labwc/autostart"))?;
     check.require(
         welcome.contains("XDG_CONFIG_HOME") && autostart.contains("werlist99-welcome"),
         "first-run welcome must be launched from the session and store a per-user marker",
