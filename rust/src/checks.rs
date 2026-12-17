@@ -54,6 +54,9 @@ pub fn check_settings_wiring(root: &Path) -> Result<usize> {
     let qrc_path = source.join("qml.qrc");
     let qrc_text =
         fs::read_to_string(&qrc_path).with_context(|| format!("reading {}", qrc_path.display()))?;
+    // Qt resource files do not need this optional declaration, and roxmltree
+    // deliberately rejects DTDs. Strip the legacy RCC declaration if present.
+    let qrc_text = qrc_text.replace("<!DOCTYPE RCC>", "");
     let qrc_document =
         Document::parse(&qrc_text).with_context(|| format!("parsing {}", qrc_path.display()))?;
     let mut resources = HashMap::new();

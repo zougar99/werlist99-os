@@ -211,11 +211,15 @@ jobs:
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build Rust CLI for layout preview
+        run: cargo build --manifest-path rust/Cargo.toml
       - name: Install sway/waybar/grim
         run: sudo apt-get update && sudo apt-get install -y sway waybar grim
       - name: Capture hybrid layout screenshot
         env:
           WERLIST99_BIN: ${{ github.workspace }}/scripts
+          WERLIST99_RUST_BIN: ${{ github.workspace }}/rust/target/debug/werlist99-tools
           WERLIST99_LAYOUTS: ${{ runner.temp }}/werlist99-layouts.json
         run: |
           cp configs/layouts.json "$WERLIST99_LAYOUTS"
