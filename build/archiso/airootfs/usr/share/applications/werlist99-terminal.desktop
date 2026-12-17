@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Werlist99 Terminal
+Comment=Quake-style drop-down terminal (F12)
+Exec=/usr/local/bin/werlist99-terminal
+Icon=utilities-terminal
+Terminal=false
+Categories=System;TerminalEmulator;
+Keywords=quake;terminal;console;

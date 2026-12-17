@@ -124,6 +124,43 @@
     <keybind key="W-b">
       <action name="Execute" command="werlist99-privacy dashboard" />
     </keybind>
+    <!-- Werlist99 OS quick tools -->
+    <keybind key="W-q">
+      <action name="Execute" command="werlist99-quicksettings" />
+    </keybind>
+    <keybind key="W-h">
+      <action name="Execute" command="werlist99-shortcuts" />
+    </keybind>
+    <keybind key="W-r">
+      <action name="Execute" command="werlist99-record toggle" />
+    </keybind>
+    <keybind key="W-1">
+      <action name="Execute" command="werlist99-launch 1" />
+    </keybind>
+    <keybind key="W-2">
+      <action name="Execute" command="werlist99-launch 2" />
+    </keybind>
+    <keybind key="W-3">
+      <action name="Execute" command="werlist99-launch 3" />
+    </keybind>
+    <keybind key="W-4">
+      <action name="Execute" command="werlist99-launch 4" />
+    </keybind>
+    <keybind key="W-5">
+      <action name="Execute" command="werlist99-launch 5" />
+    </keybind>
+    <keybind key="W-6">
+      <action name="Execute" command="werlist99-launch 6" />
+    </keybind>
+    <keybind key="W-7">
+      <action name="Execute" command="werlist99-launch 7" />
+    </keybind>
+    <keybind key="W-8">
+      <action name="Execute" command="werlist99-launch 8" />
+    </keybind>
+    <keybind key="W-9">
+      <action name="Execute" command="werlist99-launch 9" />
+    </keybind>
   </keybinds>
 
   <windowRules>

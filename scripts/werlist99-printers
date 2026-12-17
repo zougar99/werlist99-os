@@ -1,0 +1,2 @@
+#!/bin/sh
+exec "$(dirname -- "$0")/werlist99-rust-launch" werlist99-printers "$@"

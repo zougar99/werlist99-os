@@ -5,14 +5,14 @@ features behind a scaffolding: configs (`/etc/werlist99/*.conf`), systemd
 units, and a CLI per feature. All are now fully implemented (status
 `implemented`) and opt-in — disabled by default unless stated.
 
-Registry of record: `build/debian-live-config/config/includes.chroot/etc/werlist99/features.conf`
+Registry of record: `build/archiso/airootfs/etc/werlist99/features.conf`
 Runtime view: `werlist99 features list|status|read`
 
 | # | Feature | Status | Backend | Config | Script |
 |---|---------|--------|---------|--------|--------|
 | 1 | Child Mode | implemented | OpenDNS + quota | `child-mode.conf` | `werlist99-child` |
 | 2 | Focus Mode | implemented | greyscale + pomodoro | `focus-mode.conf` | `werlist99-focus` |
-| 3 | Phone Integration | implemented | kdeconnect | `phone.conf` | `werlist99-phone` |
+| 3 | Phone Integration | planned | own bridge (in development) | - | - |
 | 4 | Clipboard History Pro | implemented | clipman/copyq/xclip | `clipboard-history.conf` | `werlist99-clipboard` |
 | 5 | Smart Search | implemented | rofi plugins | `search.conf` | `werlist99-search` |
 | 6 | Auto Night Mode | implemented | redshift/gammastep | `night-mode.conf` | `werlist99-autonight` |
@@ -78,8 +78,10 @@ werlist99 features list | status <name> | read <name>
 2. **Focus Mode** — levels light/deep/ultra; daemon reports pomodoro end
    and 20-20-20 breaks via notify-send, grayscale best-effort via picom,
    mako focus mode, log to `/var/log/werlist99/focus.log`.
-3. **Phone Integration** — `werlist99-phone` wraps `kdeconnect-cli`
-   (list/pair/ring/send/sms/clipboard/find); package `kdeconnect` added.
+3. **Phone Integration** — planned: a **Werlist99 Phone Bridge** developed
+   in-project (own protocol). The `kdeconnect-cli` wrapper was removed --
+   it did not work reliably; `werlist99 phone` will return when the custom
+   bridge is ready.
 4. **Clipboard Pro** — backend probe copyq → clipman → cliphist (xclip for
    X11); `snippet` templates; sensitive entries auto-cleared;
    `clear sensitive` flushes them; Win+V keybind.

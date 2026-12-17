@@ -10,7 +10,8 @@ set -euo pipefail
 
 GRUBCFG="${GRUBCFG:-/boot/grub/grub.cfg}"
 DEFGRUB="/etc/default/grub"
-EDIR="grub-editenv /boot/grub/grubenv"
+
+grubenv() { grub-editenv /boot/grub/grubenv "$@"; }
 
 entries() {
     [ -f "$GRUBCFG" ] || { echo "!! no grub.cfg at $GRUBCFG" >&2; return 0; }
@@ -20,7 +21,7 @@ entries() {
 case "${1:-}" in
     list)
         [ -f "$GRUBCFG" ] || { echo "!! no grub.cfg at $GRUBCFG (run: werlist99-boot repair)" >&2; exit 1; }
-        current=$(grub-editenv /boot/grub/grubenv list 2>/dev/null | grep '^saved_entry' | cut -d= -f2-)
+        current=$(grubenv list 2>/dev/null | grep '^saved_entry' | cut -d= -f2-)
         echo "Entries (current: ${current:-default}):"
         entries | nl -w2 -s'. '
         ;;
@@ -31,14 +32,14 @@ case "${1:-}" in
         title="${2:-}"
         [ -n "$title" ] || { echo "usage: default <menuentry>" >&2; exit 1; }
         grep -qF "$title" <(entries) || { echo "unknown entry: $title" >&2; exit 1; }
-        grub-editenv /boot/grub/grubenv set saved_entry="$title"
+        grubenv set saved_entry="$title"
         sudo sed -i 's/^GRUB_DEFAULT=.*/GRUB_DEFAULT=saved/' "$DEFGRUB"
         echo "Default OS: $title"
         ;;
     once)
         title="${2:-}"
         [ -n "$title" ] || { echo "usage: once <menuentry>" >&2; exit 1; }
-        grub-editenv /boot/grub/grubenv set next_entry="$title"
+        grubenv set next_entry="$title"
         echo "Next boot only: $title"
         ;;
     timeout)

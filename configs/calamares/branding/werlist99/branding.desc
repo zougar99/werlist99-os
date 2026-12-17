@@ -1,28 +1,38 @@
-# Werlist99 OS - Calamares branding
+# Werlist99 OS - Calamares branding (V2)
 # https://github.com/zougar99/werlist99-os
 
 componentName: werlist99
 
 strings:
-    productName: "Werlist99 OS"
-    productNameAr: "نظام Werlist99"
-    version: "1.0 Atlas"
-    shortVersion: "1.0"
-    versionedName: "Werlist99 OS 1.0"
-    shortVersionedName: "Werlist99 1.0"
+    productName:         "Werlist99 OS"
+    shortProductName:    "Werlist99"
+    version:             "1.0 Atlas"
+    shortVersion:        "1.0"
+    versionedName:       "Werlist99 OS 1.0"
+    shortVersionedName:  "Werlist99 1.0"
     bootloaderEntryName: "Werlist99"
-    productUrl: "https://github.com/zougar99/werlist99-os"
-    supportUrl: "https://github.com/zougar99/werlist99-os/issues"
+    productUrl:          "https://github.com/zougar99/werlist99-os"
+    supportUrl:          "https://github.com/zougar99/werlist99-os/issues"
+    releaseNotesUrl:     "https://github.com/zougar99/werlist99-os/releases"
 
 images:
-    productLogo: "werlist99-logo.svg"
-    productIcon: "werlist99-logo.svg"
-    productWelcome: "welcome.png"
+    productLogo:    "logo.svg"
+    productIcon:    "icon.svg"
+    productWelcome: "welcome.svg"
 
 slideshow: "show.qml"
 
 style:
-    sidebarBackground: "#1E1E1E"
-    sidebarText: "#FFFFFF"
-    sidebarTextSelect: "#0078D4"
-    sidebarTextHighlight: "#FFFFFF"
+    sidebarBackground:        "#1E1E2E"
+    sidebarText:              "#FFFFFF"
+    sidebarTextSelect:        "#89B4FA"
+    sidebarTextHighlight:     "#CDD6F4"
+    sidebarBackgroundCurrent: "#313244"
+    windowBackground:         "#11111B"
+    windowText:               "#CDD6F4"
+    buttonBackground:         "#89B4FA"
+    buttonBackgroundHover:    "#74C7EC"
+    buttonText:               "#FFFFFF"
+    progressBarBackground:    "#313244"
+    progressBarFill:          "#89B4FA"
+    accent:                   "#89B4FA"

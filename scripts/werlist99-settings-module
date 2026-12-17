@@ -1,0 +1,114 @@
+#!/bin/bash
+# Create and validate external QML modules for Werlist99 Settings.
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+TEMPLATE="${WERLIST99_SETTINGS_MODULE_TEMPLATE:-/usr/share/werlist99/settings/module-template}"
+if [ ! -d "$TEMPLATE" ]; then
+    TEMPLATE="$REPO_ROOT/packages/werlist99-settings/module-template"
+fi
+MODULES_DIR="${WERLIST99_SETTINGS_MODULES_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/werlist99/settings/modules}"
+
+usage() {
+    cat <<'EOF'
+Usage:
+  werlist99-settings-module path
+  werlist99-settings-module create <id> [display name]
+  werlist99-settings-module validate <module-directory>
+  werlist99-settings-module list
+
+Module IDs use lowercase letters, digits, hyphens and underscores.
+EOF
+}
+
+fail() {
+    echo "!! $*" >&2
+    exit 1
+}
+
+validate_directory() {
+    local directory="$1" manifest id entrypoint base real_entry license source
+    [ -d "$directory" ] || fail "module directory not found: $directory"
+    manifest="$directory/manifest.json"
+    [ -r "$manifest" ] || fail "manifest.json is missing or unreadable"
+    command -v jq >/dev/null 2>&1 || fail "jq is required to validate module manifests"
+    jq -e 'type == "object"
+        and (.id | type == "string" and length > 0)
+        and (.name | type == "string" and length > 0)
+        and (.license | type == "string" and length > 0)
+        and ((.entrypoint // "Main.qml") | type == "string" and length > 0)' \
+        "$manifest" >/dev/null || fail "manifest must have id, name, license and entrypoint fields"
+
+    id="$(jq -r '.id' "$manifest")"
+    [[ "$id" =~ ^[a-z0-9][a-z0-9_-]{0,63}$ ]] || fail "invalid module id: $id"
+    license="$(jq -r '.license' "$manifest")"
+    [ -n "$license" ] || fail "license must be declared"
+    source="$(jq -r '.source // ""' "$manifest")"
+    if [ -n "$source" ] && [[ ! "$source" =~ ^https:// ]]; then
+        fail "source must be an https URL when provided"
+    fi
+
+    entrypoint="$(jq -r '.entrypoint // "Main.qml"' "$manifest")"
+    case "$entrypoint" in
+        /*|*\\*|../*|*/../*|*/..)
+            fail "entrypoint must stay inside the module directory"
+            ;;
+    esac
+    [[ "$entrypoint" == *.qml ]] || fail "entrypoint must be a .qml file"
+    base="$(realpath -e "$directory")" || fail "could not resolve module directory"
+    real_entry="$(realpath -e "$directory/$entrypoint")" || fail "entrypoint not found: $entrypoint"
+    case "$real_entry" in
+        "$base"/*) ;;
+        *) fail "entrypoint resolves outside the module directory" ;;
+    esac
+    [ -f "$real_entry" ] || fail "entrypoint is not a regular file"
+    echo "OK: $id ($license) -> $real_entry"
+}
+
+case "${1:-}" in
+    path)
+        printf '%s\n' "$MODULES_DIR"
+        ;;
+    create)
+        id="${2:-}"
+        name="${3:-$id}"
+        [ -n "$id" ] || { usage; exit 2; }
+        [[ "$id" =~ ^[a-z0-9][a-z0-9_-]{0,63}$ ]] || fail "invalid module id: $id"
+        [ -d "$TEMPLATE" ] || fail "module template not found: $TEMPLATE"
+        command -v jq >/dev/null 2>&1 || fail "jq is required to create modules"
+        destination="$MODULES_DIR/$id"
+        [ ! -e "$destination" ] || fail "module already exists: $destination"
+        mkdir -p "$MODULES_DIR"
+        cp -a "$TEMPLATE" "$destination"
+        jq --arg id "$id" --arg name "$name" \
+            '.id = $id | .name = $name' \
+            "$destination/manifest.json" > "$destination/manifest.json.tmp"
+        mv "$destination/manifest.json.tmp" "$destination/manifest.json"
+        echo "== Created module: $destination"
+        echo "   Edit manifest.json and Main.qml, then run: werlist99-settings-module validate '$destination'"
+        echo "   In Settings, open Open-Source Tools and choose Refresh."
+        ;;
+    validate)
+        [ -n "${2:-}" ] || { usage; exit 2; }
+        validate_directory "$2"
+        ;;
+    list)
+        if [ ! -d "$MODULES_DIR" ]; then
+            echo "No user modules. Create one with: werlist99-settings-module create <id> [name]"
+            exit 0
+        fi
+        find "$MODULES_DIR" -mindepth 2 -maxdepth 2 -name manifest.json -print \
+            | sort | while IFS= read -r manifest; do
+                name="$(jq -r '.name // .id // "(unnamed)"' "$manifest" 2>/dev/null || echo '(invalid manifest)')"
+                printf '%s\t%s\n' "$(dirname "$manifest")" "$name"
+            done
+        ;;
+    -h|--help|help)
+        usage
+        ;;
+    *)
+        usage >&2
+        exit 2
+        ;;
+esac

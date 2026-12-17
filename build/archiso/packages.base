@@ -1,0 +1,83 @@
+# Werlist99 OS - common package list (all editions), Arch Linux (pacman)
+# https://github.com/zougar99/werlist99-os
+# Names are Arch (official repos unless noted). AUR items are listed in
+# docs/arch-base.md as optional post-install (not shipped in the ISO).
+
+# ---------- Kernel & firmware ----------
+linux
+linux-firmware
+intel-ucode
+amd-ucode
+
+# ---------- Boot & init ----------
+plymouth
+grub
+efibootmgr
+os-prober
+mtools
+dosfstools
+
+# ---------- Core system ----------
+systemd
+dbus-broker
+zram-generator
+zram-tools
+earlyoom
+btrfs-progs
+snapper
+e2fsprogs
+ntfs-3g
+exfatprogs
+cryptsetup
+nftables
+apparmor
+sudo
+polkit
+irqbalance
+
+# ---------- Network ----------
+networkmanager
+network-manager-applet
+wpa_supplicant
+iwd
+bluez
+bluez-utils
+wireless_tools
+iw
+rfkill
+ethtool
+iputils
+traceroute
+bind
+curl
+wget
+openssh
+
+# ---------- Shells & CLI ----------
+zsh
+zsh-autosuggestions
+zsh-syntax-highlighting
+bash-completion
+tmux
+git
+jq
+rsync
+tree
+ncdu
+duf
+bat
+eza
+fd
+ripgrep
+fzf
+htop
+btop
+lsof
+strace
+fastfetch
+inxi
+lshw
+pciutils
+
+# ---------- Werlist99 ----------
+werlist99-base

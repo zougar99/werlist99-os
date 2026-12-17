@@ -27,19 +27,27 @@ whitelist=( pipewire wireplumber dbus-broker systemd labwc )
 cmd="${1:-gaming}"
 sub="${2:-status}"
 
+[ "$cmd" = "gaming" ] || { echo "usage: werlist99-mode gaming [on|off|status|auto]" >&2; exit 1; }
+
 apply_on() {
     [ "$governor" = "performance" ] && \
         echo performance | tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor >/dev/null 2>&1 || true
 
     # kill background consumers (respecting whitelist)
     if [ "$kill_bg" = "true" ]; then
-        for pid in $(pgrep -x -f "$HOME/.local" 2>/dev/null || true); do :; done
         for proc in $(comm -23 \
-                        <(ls /proc/[0-9]*/comm 2>/dev/null | xargs -I{} cat {} 2>/dev/null | sort -u) \
+                        <(find /proc -maxdepth 2 -name comm -type f -exec cat {} \; 2>/dev/null | sort -u) \
                         <(printf '%s\n' "${whitelist[@]}" | sort -u)); do
             pkill -x "$proc" 2>/dev/null || true
         done
     fi
+
+    # boost game processes with configured nice priority
+    for game in steam lutris wine gamescope; do
+        pgrep -x "$game" 2>/dev/null | while read -r pid; do
+            renice "$nice_prio" -p "$pid" 2>/dev/null || true
+        done
+    done
 
     # journald silence + no animations
     systemctl stop --quiet systemd-journald >/dev/null 2>&1 || true

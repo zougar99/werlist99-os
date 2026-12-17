@@ -1,0 +1,10 @@
+{
+  "id": "my-settings-module",
+  "name": "My Settings Module",
+  "category": "Extensions",
+  "version": "0.1.0",
+  "description": "A starter page for a Werlist99 Settings extension.",
+  "license": "GPL-3.0-only",
+  "source": "",
+  "entrypoint": "Main.qml"
+}

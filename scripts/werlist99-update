@@ -1,6 +1,7 @@
 #!/bin/bash
 #
 # werlist99-update - fetch and install Werlist99 packages from GitHub Releases.
+# Arch Linux: release assets are werlist99-*.pkg.tar.zst (pacman packages).
 #
 # Usage:
 #   werlist99-update [--yes]          update now (prompt unless --yes)
@@ -38,6 +39,14 @@ done
 
 NOTIFY() { notify-send "Werlist99" "$1" 2>/dev/null || true; }
 
+ver_newer() { # ver_newer <remote> <local>  -> true when remote > local
+    if command -v vercmp >/dev/null 2>&1; then
+        [ "$(vercmp "$1" "$2")" -gt 0 ]
+    else
+        [ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | tail -1)" = "$1" ] && [ "$1" != "$2" ]
+    fi
+}
+
 api_get() {
     local url="$1" out="$2"
     if [ -n "$WERLIST99_TOKEN" ]; then
@@ -49,11 +58,11 @@ api_get() {
 
 load_installed_versions() {
     # reads /etc/werlist99/packages.conf ("pkg version" lines) falling back
-    # to the werlist99-* packages dpkg knows about
+    # to the werlist99-* packages pacman knows about
     if [ ! -s "$VERFILE" ]; then
         : > "$VERFILE"
-        for p in $(dpkg-query -W -f='${Package}\n' 'werlist99-*' 2>/dev/null || true); do
-            echo "$p $(dpkg-query -W -f='${Version}' "$p")" >> "$VERFILE"
+        for p in $(pacman -Qq 'werlist99-*' 2>/dev/null || true); do
+            echo "$p $(pacman -Q "$p" 2>/dev/null | awk '{print $2}')" >> "$VERFILE"
         done
     fi
 }
@@ -62,7 +71,7 @@ installed_version() {
     local pkg="$1" v=""
     v=$(awk -v p="$pkg" '$1==p {print $2; exit}' "$VERFILE" 2>/dev/null || true)
     [ -n "$v" ] && echo "$v" && return 0
-    dpkg-query -W -f='${Version}' "$pkg" 2>/dev/null || true
+    pacman -Q "$pkg" 2>/dev/null | awk '{print $2}' || true
 }
 
 if [ "$MODE" = version ]; then
@@ -105,7 +114,7 @@ while IFS= read -r pkg; do
     remote=$(jq -r --arg p "$pkg" '.versions[$p]' "$META")
     local_v=$(installed_version "$pkg")
     if [ -n "$remote" ] && [ "$remote" != "$local_v" ] && \
-       dpkg --compare-versions "$remote" gt "$local_v" 2>/dev/null; then
+       ver_newer "$remote" "$local_v"; then
         OUTDATED=$((OUTDATED+1))
         VERSIONS_LINE="${VERSIONS_LINE}  ${pkg}: ${local_v:-none} -> ${remote}\n"
     fi
@@ -147,9 +156,9 @@ fi
 
 # ---------------- download & install ----------------
 echo "== Downloading updated packages"
-ASSET_NAMES=$(jq -r '.assets[] | select(.name|test("^werlist99-.*\\.deb$")) | .name' "$META")
+ASSET_NAMES=$(jq -r '.assets[] | select(.name|test("^werlist99-.*\\.pkg\\.tar\\.")) | .name' "$META")
 if [ -z "$ASSET_NAMES" ]; then
-    echo "!! No werlist99-*.deb assets in release" >&2
+    echo "!! No werlist99-*.pkg.tar.* assets in release" >&2
     exit 1
 fi
 
@@ -160,11 +169,10 @@ for n in $ASSET_NAMES; do
 done
 
 echo "== Installing"
-sudo dpkg -i "$TMP"/werlist99-*.deb || true
-sudo apt-get -y -f install || true
+sudo pacman -U --noconfirm "$TMP"/werlist99-*.pkg.tar.* || true
 
-if dpkg --compare-versions "$(installed_version werlist99-base)" lt "$(jq -r '.versions["werlist99-base"]' "$META")" 2>/dev/null; then
-    echo "!! Some packages failed to update; run: sudo apt-get -f install" >&2
+if ver_newer "$(jq -r '.versions["werlist99-base"]' "$META")" "$(installed_version werlist99-base)"; then
+    echo "!! Some packages failed to update; run: sudo pacman -U <packages>" >&2
     NOTIFY "Werlist99 update failed to complete."
     exit 1
 fi

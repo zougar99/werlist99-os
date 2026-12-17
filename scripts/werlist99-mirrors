@@ -1,0 +1,64 @@
+#!/bin/bash
+#
+# werlist99-mirrors - smart Arch mirrors (reflector wrapper)
+#
+# Usage:
+#   werlist99-mirrors rank [n]      find the n fastest mirrors (default 10)
+#   werlist99-mirrors apply         backup current mirrorlist + apply ranked
+#   werlist99-mirrors backup        backup /etc/pacman.d/mirrorlist
+#   werlist99-mirrors restore       restore the latest backup
+#   werlist99-mirrors status        show current mirror summary
+#
+set -euo pipefail
+
+MIRRORLIST="${MIRRORLIST:-/etc/pacman.d/mirrorlist}"
+BACKUP_DIR="${MIRRORLIST_BACKUP_DIR:-/var/backups/werlist99-mirrors}"
+N=10
+
+rank() {
+    command -v reflector >/dev/null 2>&1 || { echo "!! reflector not installed (pacman -S reflector)" >&2; exit 1; }
+    local n="${1:-$N}"
+    echo "== Ranking mirrors (top $n, https, last 6 hours)..."
+    reflector --latest "$((n * 3))" --protocol https --sort rate --fastest "$n" \
+        --save /tmp/werlist99-mirrorlist.new 2>/dev/null
+    head -20 /tmp/werlist99-mirrorlist.new
+}
+
+backup() {
+    mkdir -p "$BACKUP_DIR"
+    local dst
+    dst="$BACKUP_DIR/mirrorlist.$(date +%Y%m%d-%H%M%S)"
+    cp "$MIRRORLIST" "$dst" 2>/dev/null || { echo "!! cannot read $MIRRORLIST" >&2; exit 1; }
+    echo "== Backup: $dst"
+}
+
+case "${1:-}" in
+    rank)
+        rank "${2:-}"
+        ;;
+    apply)
+        rank "${2:-}" >/dev/null
+        backup >/dev/null
+        sudo cp /tmp/werlist99-mirrorlist.new "$MIRRORLIST"
+        rm -f /tmp/werlist99-mirrorlist.new
+        echo "== Mirrorlist updated (backup kept in $BACKUP_DIR)"
+        ;;
+    backup)
+        backup
+        ;;
+    restore)
+        latest="$(ls -t "$BACKUP_DIR"/mirrorlist.* 2>/dev/null | head -1 || true)"
+        [ -n "$latest" ] || { echo "!! no backup found in $BACKUP_DIR" >&2; exit 1; }
+        sudo cp "$latest" "$MIRRORLIST"
+        echo "== Restored: $latest"
+        ;;
+    status)
+        echo "Mirrorlist: $MIRRORLIST"
+        echo "Mirrors:    $(grep -c '^Server' "$MIRRORLIST" 2>/dev/null || echo 0)"
+        echo "Backups:    $(ls "$BACKUP_DIR"/mirrorlist.* 2>/dev/null | wc -l) in $BACKUP_DIR"
+        ;;
+    *)
+        grep '^#' "$0" | sed 's/^# \{0,1\}//' | sed -n '/^Usage:/,/^$/p'
+        exit 1
+        ;;
+esac

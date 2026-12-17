@@ -1,42 +1,44 @@
 import QtQuick
 import QtQuick.Controls
-import QtCore
+import QtQuick.Layouts
 
 Page {
+    background: Rectangle { color: settingsTheme.background }
     title: qsTr("About")
 
-    Process { id: sysProc; command: ["werlist99", "status"] }
-
-    Column {
-        anchors.centerIn: parent
-        spacing: 12
-        width: 440
-
-        Rectangle {
-            width: 72; height: 72; radius: 18
-            color: "#0078D4"
-            anchors.horizontalCenter: parent.horizontalCenter
-            Label { anchors.centerIn: parent; text: "W"; font.pixelSize: 44; font.bold: true; color: "white" }
-        }
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 14
 
         Label {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: "Werlist99 OS 1.0 \"Atlas\""
-            color: "#F5F5F5"
-            font.pixelSize: 18
+            text: qsTr("Werlist99 OS")
+            color: settingsTheme.text
+            font.pixelSize: 22
             font.bold: true
         }
 
         Label {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: "Debian 12 (Bookworm)"
-            color: "#8CCEF7"
+            text: qsTr("Personal desktop system based on Arch Linux.")
+            color: settingsTheme.accent
         }
 
-        Button {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: qsTr("System Info")
-            onClicked: sysProc.start()
+        SettingsButton {
+            text: qsTr("System information")
+            onClicked: systemActions.run(["info"])
+        }
+
+        TextArea {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            readOnly: true
+            wrapMode: TextEdit.Wrap
+            text: systemActions.busy ? qsTr("Loading system information…") : systemActions.output
+            color: settingsTheme.text
+            background: Rectangle {
+                color: settingsTheme.surface
+                radius: 8
+                border.color: settingsTheme.border
+            }
         }
     }
 }

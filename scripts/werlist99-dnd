@@ -1,0 +1,80 @@
+#!/bin/bash
+#
+# werlist99-dnd - Do Not Disturb (spec v2 §15 idea 13)
+# Mutes all notifications and system sounds until toggled off.
+#
+# Usage:
+#   werlist99-dnd on [hours]      enable (optional auto-off after N hours)
+#   werlist99-dnd off             disable
+#   werlist99-dnd status          show state
+#   werlist99-dnd toggle          flip state
+#
+# Config: /etc/werlist99/dnd.conf
+#
+set -euo pipefail
+
+CONF="/etc/werlist99/dnd.conf"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/werlist99"
+STATE="$STATE_DIR/dnd.state"
+
+cfg() { grep -E "^${1}=" "$CONF" 2>/dev/null | head -1 | cut -d= -f2- || echo "${2:-}"; }
+
+NOTIFY_BACKENDS="$(cfg NOTIFY_BACKENDS 'mako:dunst:swaync')"
+MUTE_AUDIO="$(cfg MUTE_AUDIO true)"
+
+notify_daemon() { # notify_daemon <SIGSTOP|SIGCONT>
+    local sig="$1" b
+    IFS=':' read -ra backs <<< "$NOTIFY_BACKENDS"
+    for b in "${backs[@]}"; do
+        [ -n "$b" ] || continue
+        pkill "-$sig" -x "$b" 2>/dev/null || true
+    done
+}
+
+audio_mute() { # audio_mute <mute|unmute>
+    if [ "$MUTE_AUDIO" != "true" ]; then return 0; fi
+    if command -v wpctl >/dev/null 2>&1; then
+        wpctl set-mute @DEFAULT_AUDIO_SINK@ "$([ "$1" = mute ] && echo 1 || echo 0)" 2>/dev/null || true
+    elif command -v pactl >/dev/null 2>&1; then
+        pactl set-sink-mute @DEFAULT_SINK@ "$([ "$1" = mute ] && echo 1 || echo 0)" 2>/dev/null || true
+    fi
+}
+
+dnd_on() {
+    local hours="${1:-}"
+    mkdir -p "$STATE_DIR"
+    date +%s > "$STATE"
+    notify_daemon SIGSTOP
+    audio_mute mute
+    [ -n "$hours" ] && echo "$hours" > "$STATE.hours"
+    # one-shot auto-off timer (user systemd, no polling)
+    if [ -n "$hours" ] && command -v systemd-run >/dev/null 2>&1; then
+        systemd-run --user --on-active="${hours}h" --timer-property=AccuracySec=1min \
+            --unit="werlist99-dnd-off-$$" /usr/local/bin/werlist99-dnd off >/dev/null 2>&1 || true
+    fi
+    echo "Do Not Disturb: ON${hours:+ (auto-off in ${hours}h)}"
+}
+
+dnd_off() {
+    rm -f "$STATE" "$STATE.hours"
+    notify_daemon SIGCONT
+    audio_mute unmute
+    echo "Do Not Disturb: OFF"
+}
+
+case "${1:-}" in
+    on)     dnd_on "${2:-}" ;;
+    off)    dnd_off ;;
+    toggle)
+        if [ -f "$STATE" ]; then dnd_off; else dnd_on "${2:-}"; fi
+        ;;
+    status)
+        if [ -f "$STATE" ]; then
+            started="$(cat "$STATE")"
+            echo "Do Not Disturb: ON (since $(date -d "@$started" '+%H:%M' 2>/dev/null || echo '?'))"
+        else
+            echo "Do Not Disturb: OFF"
+        fi
+        ;;
+    *)  grep '^#' "$0" | sed 's/^# \{0,1\}//' | sed -n '/^Usage:/,/^$/p' ;;
+esac

@@ -9,43 +9,43 @@ set -euo pipefail
 FORMAT_PASS_FILE="/etc/werlist99/format.pass"
 
 clear
-echo "╔════════════════════════════════════════╗"
-echo "║   FORMAT MODE - وضع حذف كل شيء        ║"
-echo "╚════════════════════════════════════════╝"
+echo "╔══════════════════════════════════════════╗"
+echo "║   FORMAT MODE - wipe everything          ║"
+echo "╚══════════════════════════════════════════╝"
 echo ""
-echo "هذا سيحذف:"
-echo "   • كل الملفات في /home"
-echo "   • كل البرامج المثبتة"
-echo "   • كل الإعدادات"
-echo "   • كل البيانات الشخصية"
+echo "This will DELETE:"
+echo "   • all files in /home"
+echo "   • all installed applications"
+echo "   • all settings and configurations"
+echo "   • all personal data"
 echo ""
-echo "سيبقى:"
-echo "   • النظام الأساسي"
-echo "   • snapshot التثبيت الأول"
+echo "This will KEEP:"
+echo "   • the base system"
+echo "   • the first-install snapshot"
 echo ""
 
 FORMAT_PASS=$(cat "$FORMAT_PASS_FILE" 2>/dev/null || echo "1234")
 
-read -rsp "أدخل password الفورمات: " PASS1
+read -rsp "Enter the format password: " PASS1
 echo ""
 
 if [ "$PASS1" != "$FORMAT_PASS" ]; then
-    echo "❌ Password خاطئ"
+    echo "❌ Wrong password"
     sleep 3
     exit 1
 fi
 
-read -rsp "تأكيد (أدخل ${FORMAT_PASS}a): " PASS2
+read -rsp "Confirm (type ${FORMAT_PASS}a): " PASS2
 echo ""
 
 if [ "$PASS2" != "${FORMAT_PASS}a" ]; then
-    echo "❌ التأكيد خاطئ"
+    echo "❌ Confirmation failed"
     sleep 3
     exit 1
 fi
 
 echo ""
-echo "🔄 جاري الفورمات..."
+echo "🔄 Formatting now..."
 sleep 2
 
 # --- restore first snapshot (root subvolume) ---
@@ -69,15 +69,15 @@ fi
 if id werlist99 >/dev/null 2>&1; then
     userdel -r werlist99 2>/dev/null || true
 fi
-useradd -m -G sudo,video,audio,input -s /bin/bash werlist99 2>/dev/null || true
+useradd -m -G wheel,video,audio,input -s /bin/bash werlist99 2>/dev/null || true
 echo "werlist99:werlist99" | chpasswd 2>/dev/null || true
 
 # --- clean package caches ---
-apt-get autoremove --purge -y >/dev/null 2>&1 || true
-apt-get clean >/dev/null 2>&1 || true
+pacman -Rns "$(pacman -Qdtq 2>/dev/null)" --noconfirm >/dev/null 2>&1 || true
+pacman -Sc --noconfirm >/dev/null 2>&1 || true
 
 echo ""
-echo "✅ تم الفورمات بنجاح"
-echo "🔄 إعادة التشغيل بعد 5 ثوان..."
+echo "✅ Format completed successfully"
+echo "🔄 Rebooting in 5 seconds..."
 sleep 5
 reboot 2>/dev/null || shutdown -r now

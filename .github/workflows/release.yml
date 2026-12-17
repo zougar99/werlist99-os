@@ -1,0 +1,64 @@
+name: Release
+
+# Build and publish Werlist99 OS ISOs when a version tag is pushed:
+#   git tag v1.0 && git push origin v1.0
+# Publishes: ISO + sha256/md5 checksums as a GitHub Release.
+
+on:
+  push:
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+jobs:
+  build-iso:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [ desktop, core, technician ]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build ISO (archiso in Arch container)
+        run: |
+          docker run --privileged -v "$PWD":/work -w /work/build/archiso \
+            archlinux:base-devel bash -c "
+              pacman -Sy --noconfirm --needed archiso squashfs-tools xorriso git sudo
+              useradd -m builder
+              bash './build.sh' ${{ matrix.edition }}
+            "
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p dist
+          cp build/archiso/out/werlist99-*.iso* dist/ 2>/dev/null || true
+          ls -la dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: werlist99-${{ matrix.edition }}
+          path: dist/
+          retention-days: 7
+
+  release:
+    needs: build-iso
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/*.iso
+            dist/*.sha256
+            dist/*.md5
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -9,7 +9,7 @@
 # Applies (at night):
 #   - GTK/Qt dark color scheme (gtk-3.0 + gtk-4.0 settings)
 #   - dark wallpaper variant (via werlist99-set-wallpaper)
-#   - color temperature (redshift on bookworm, gammastep if present)
+#   - color temperature (redshift or gammastep, if installed)
 #   - prefers-color-scheme env for Electron/Web
 #
 set -euo pipefail

@@ -1,0 +1,24 @@
+# Werlist99 OS - Calamares users module
+# /etc/calamares/modules/users.yml
+
+userGroup: users
+defaultGroups:
+  - sudo
+  - audio
+  - video
+  - input
+  - lp
+
+setRootPassword: false
+doReusePassword: false
+doPreserveUsers: false
+
+autologinGroup: autologin
+doAutologin: true   # [x] Auto-login (default for personal system)
+
+availableEncryptTypes:
+  - keyfile
+  - crypttab
+
+passwordMinimumLength: 4
+passwordRequireNonempty: true

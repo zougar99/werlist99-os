@@ -6,6 +6,7 @@ on:
     paths:
       - 'packages/**'
       - 'scripts/**'
+      - 'rust/**'
       - 'configs/**'
   workflow_dispatch:
 
@@ -16,8 +17,12 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
 
-      - name: Install build dependencies
+      - name: Build the Rust metadata tool
+        run: cargo build --release --manifest-path rust/Cargo.toml
+
+      - name: Install package build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y devscripts debhelper dpkg-dev
@@ -42,27 +47,8 @@ jobs:
           done
           ls -la out/
 
-      - name: Generate metadata.json
-        run: |
-          set -euo pipefail
-          python3 - <<'EOF'
-          import json, subprocess, os
-          versions = {}
-          for f in sorted(os.listdir('out')):
-              if not f.endswith('.deb'):
-                  continue
-              pkg = f.split('_')[0]
-              out = subprocess.check_output(['dpkg-deb', '-f', os.path.join('out', f), 'Version'], text=True).strip()
-              versions[pkg] = out
-          meta = {
-              'build': ${{ github.run_number }},
-              'ref': '${{ github.sha }}',
-              'versions': versions,
-          }
-          with open('out/metadata.json', 'w') as fh:
-              json.dump(meta, fh, indent=2, sort_keys=True)
-          print(json.dumps(meta, indent=2, sort_keys=True))
-          EOF
+      - name: Generate metadata.json in Rust
+        run: rust/target/release/werlist99-tools metadata out "${{ github.run_number }}" "${{ github.sha }}"
 
       - name: Publish rolling release
         env:

@@ -1,0 +1,29 @@
+#!/bin/sh
+# Resolve the shared Rust tools binary for both source checkouts and installed systems.
+set -eu
+
+if [ "$#" -lt 1 ]; then
+    echo "usage: werlist99-rust-launch <tool> [arguments...]" >&2
+    exit 2
+fi
+
+tool="$1"
+shift
+script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+
+if [ -n "${WERLIST99_RUST_BIN:-}" ]; then
+    binary="$WERLIST99_RUST_BIN"
+elif [ -x "$script_dir/../rust/target/debug/werlist99-tools" ]; then
+    binary="$script_dir/../rust/target/debug/werlist99-tools"
+elif [ -x "$script_dir/../rust/target/release/werlist99-tools" ]; then
+    binary="$script_dir/../rust/target/release/werlist99-tools"
+elif [ -x "$script_dir/werlist99-tools" ]; then
+    binary="$script_dir/werlist99-tools"
+elif command -v werlist99-tools >/dev/null 2>&1; then
+    binary=$(command -v werlist99-tools)
+else
+    echo "werlist99-tools is not built; install Rust and run cargo build --manifest-path rust/Cargo.toml" >&2
+    exit 127
+fi
+
+exec "$binary" "$tool" "$@"

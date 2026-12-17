@@ -1,0 +1,33 @@
+# Maintainer: Werlist99 Project <https://github.com/zougar99/werlist99-os>
+# Core edition metapackage. depends are generated from the archiso edition
+# list (single source of truth: build/archiso/editions/werlist99-core.pkgs).
+pkgname=werlist99-core
+pkgver=1.0
+pkgrel=1
+pkgdesc="Werlist99 OS Core edition (Openbox X11) — light set for old hardware"
+arch=('any')
+url="https://github.com/zougar99/werlist99-os"
+license=('GPL-3.0-only')
+depends=('werlist99-base')
+source=()
+sha256sums=()
+
+_list="$startdir/../../build/archiso/editions/werlist99-core.pkgs"
+if [ -f "$_list" ]; then
+    _extra=()
+    while read -r _p; do
+        case "$_p" in ''|'#'*) continue ;; esac
+        [ "$_p" = "werlist99-base" ] && continue
+        [ "$_p" = "$pkgname" ] && continue
+        _extra+=("$_p")
+    done < "$_list"
+    depends+=("${_extra[@]}")
+fi
+
+package() {
+    install -Dm644 /dev/stdin "$pkgdir/usr/share/doc/$pkgname/README" <<EOF
+Werlist99 OS Core edition metapackage ${pkgver}
+This package pulls the full Core edition dependency set.
+https://github.com/zougar99/werlist99-os — GPL-3.0
+EOF
+}

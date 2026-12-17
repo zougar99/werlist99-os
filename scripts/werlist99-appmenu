@@ -1,9 +1,2 @@
-#!/bin/bash
-# werlist99-appmenu - Waybar app-menu module (JSON): current focused app name
-# Invoked by custom/appmenu.$exp
-# Output via D-Bus (labwc): use wlr's focused-client if available.
-set -euo pipefail
-
-TITLE="$(cat /proc/$(pgrep -f labwc | head -1)/comm 2>/dev/null || echo Werlist99)"
-# Simple approach: report focused window title via swayipc? labwc lacks ipc.
-echo "{\"text\":\"\",\"tooltip\":\"$TITLE\"}"
+#!/bin/sh
+exec "$(dirname -- "$0")/werlist99-rust-launch" werlist99-appmenu "$@"

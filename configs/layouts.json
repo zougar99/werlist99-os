@@ -2,51 +2,89 @@
   "layouts": {
     "hybrid": {
       "name": "Hybrid (Default)",
-      "name_ar": "هجين (افتراضي)",
       "top_bar": {
         "enabled": true,
         "height": 32,
-        "modules_left": ["app-menu", "global-menu"],
-        "modules_center": ["clock"],
-        "modules_right": ["gaming-mode", "tray", "network", "sound", "battery", "control-center"]
+        "modules_left": [
+          "app-menu",
+          "global-menu"
+        ],
+        "modules_center": [
+          "clock"
+        ],
+        "modules_right": [
+          "gaming-mode",
+          "tray",
+          "network",
+          "sound",
+          "battery",
+          "control-center"
+        ]
       },
       "bottom_bar": {
         "enabled": true,
         "height": 48,
-        "modules_left": ["start-menu"],
-        "modules_center": ["taskbar"],
-        "modules_right": ["search", "notifications", "show-desktop"]
+        "modules_left": [
+          "start-menu"
+        ],
+        "modules_center": [
+          "taskbar"
+        ],
+        "modules_right": [
+          "search",
+          "notifications",
+          "show-desktop"
+        ]
       },
       "wallpaper": "werlist99-default.jpg",
       "accent": "#0078D4"
     },
-
     "windows11": {
       "name": "Windows 11",
-      "name_ar": "ويندوز 11",
-      "top_bar": { "enabled": false },
+      "top_bar": {
+        "enabled": false
+      },
       "bottom_bar": {
         "enabled": true,
         "height": 48,
         "position": "bottom",
-        "modules_left": ["start-menu", "search"],
-        "modules_center": ["taskbar"],
-        "modules_right": ["gaming-mode", "tray", "network", "sound", "battery", "notifications", "control-center"]
+        "modules_left": [
+          "start-menu",
+          "search"
+        ],
+        "modules_center": [
+          "taskbar"
+        ],
+        "modules_right": [
+          "gaming-mode",
+          "tray",
+          "network",
+          "sound",
+          "battery",
+          "notifications",
+          "control-center"
+        ]
       },
       "taskbar_style": "centered",
       "corners": "rounded",
       "accent": "#0067C0"
     },
-
     "macos": {
       "name": "macOS",
-      "name_ar": "ماك",
       "top_bar": {
         "enabled": true,
         "height": 28,
-        "modules_left": ["apple-menu", "app-menu"],
+        "modules_left": [
+          "apple-menu",
+          "app-menu"
+        ],
         "modules_center": [],
-        "modules_right": ["gaming-mode", "control-center", "clock", "battery"]
+        "modules_right": [
+          "gaming-mode",
+          "control-center",
+          "clock",
+          "battery"
+        ]
       },
       "dock": {
         "enabled": true,
@@ -58,33 +96,47 @@
       "window_buttons": "left",
       "accent": "#007AFF"
     },
-
     "minimal": {
       "name": "Minimal",
-      "name_ar": "بسيط",
       "top_bar": {
         "enabled": true,
         "height": 24,
-        "modules_left": ["workspaces"],
-        "modules_center": ["clock"],
-        "modules_right": ["gaming-mode", "tray", "net"]
+        "modules_left": [
+          "workspaces"
+        ],
+        "modules_center": [
+          "clock"
+        ],
+        "modules_right": [
+          "gaming-mode",
+          "tray",
+          "net"
+        ]
       },
-      "bottom_bar": { "enabled": false },
+      "bottom_bar": {
+        "enabled": false
+      },
       "tiling": true,
       "gaps": 8,
       "borders": 2
     },
-
     "gaming": {
       "name": "Gaming",
-      "name_ar": "ألعاب",
       "top_bar": {
         "enabled": true,
         "height": 28,
         "autohide": true,
-        "modules_right": ["fps", "cpu", "gpu", "ram", "net"]
+        "modules_right": [
+          "fps",
+          "cpu",
+          "gpu",
+          "ram",
+          "net"
+        ]
       },
-      "bottom_bar": { "enabled": false },
+      "bottom_bar": {
+        "enabled": false
+      },
       "effects": "minimal",
       "performance": "maximum"
     }

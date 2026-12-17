@@ -1,0 +1,56 @@
+#!/bin/sh
+# Werlist99 OS - greetd configuration generator (boot-time oneshot)
+# Live sessions (booted from ISO): create live user + autologin into labwc.
+# Installed systems: tuigreet session picker (Wayland session launcher).
+
+LIVE_DETECTED=no
+
+for p in /run/archiso/bootmnt /run/archiso/sfs /run/live/medium /lib/live/mount/medium /etc/live; do
+    if [ -d "$p" ]; then
+        LIVE_DETECTED=yes
+        break
+    fi
+done
+
+LIVE_USER="${WERLIST99_LIVE_USER:-user}"
+
+if [ "$LIVE_DETECTED" = "yes" ]; then
+    # --- live session: create the live user on first boot (archiso has none) ---
+    if ! id "$LIVE_USER" >/dev/null 2>&1; then
+        useradd -m -s /bin/bash -G wheel,audio,video,input,storage,network "$LIVE_USER" 2>/dev/null || true
+    fi
+    # passwordless sudo for the live user
+    mkdir -p /etc/sudoers.d
+    echo "$LIVE_USER ALL=(ALL) NOPASSWD: ALL" > "/etc/sudoers.d/99-werlist99-live"
+    chmod 440 "/etc/sudoers.d/99-werlist99-live"
+
+    # greetd only auto-starts initial_session when the user can PAM-auth
+    # without a typed password (i.e. empty password), so clear it. If the
+    # live user doesn't exist, greetd falls back to the greeter below.
+    if id "$LIVE_USER" >/dev/null 2>&1; then
+        passwd -d "$LIVE_USER" 2>/dev/null || true
+    fi
+    cat > /etc/greetd/config.toml <<EOF
+
+[terminal]
+vt = 1
+
+[default_session]
+command = "tuigreet --time --cmd /usr/local/bin/werlist99-session"
+user = "greeter"
+
+[initial_session]
+command = "/usr/local/bin/werlist99-session"
+user = "$LIVE_USER"
+EOF
+else
+    # --- installed system: tuigreet session picker ---
+    cat > /etc/greetd/config.toml <<'EOF'
+[terminal]
+vt = 1
+
+[default_session]
+command = "tuigreet --time --cmd /usr/local/bin/werlist99-session"
+user = "greeter"
+EOF
+fi

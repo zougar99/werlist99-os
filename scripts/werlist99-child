@@ -48,10 +48,15 @@ enforce() {
         # keep only non-GUI/system utilities + whitelist
         case "$comm" in
             systemd|dbus-broker|pipewire|wireplumber|labwc|openbox|tint2|waybar|mako|dunst|swaybg|foot|xterm|bash|zsh) ;;
-            *)  [[ " ${allow[*]} " =~ " $comm " ]] || {
+            *)
+                allowed=0
+                for a in "${allow[@]}"; do
+                    [ "$a" = "$comm" ] && { allowed=1; break; }
+                done
+                [ "$allowed" = "1" ] || {
                     # skip kernel/session noise; only GUI-ish targets
                     case "$comm" in
-                        gnome-shell|plasmashell|xfce4-*|firefox*|thunar|pcmanfm|falkon|chrome*|brave*|code|discord|mpv|celluloid|mpv|ristretto|gimp) kill -STOP "$(basename $(dirname "$p"))" 2>/dev/null || true ;;
+                        gnome-shell|plasmashell|xfce4-*|firefox*|thunar|pcmanfm|falkon|chrome*|brave*|code|discord|mpv|celluloid|ristretto|gimp) kill -STOP "$(basename "$(dirname "$p")")" 2>/dev/null || true ;;
                     esac
                 }
                 ;;

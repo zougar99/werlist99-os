@@ -40,7 +40,7 @@ apply() {
         cls=$((1 + idx))
         tc class add dev "$IFACE" parent 1: classid "1:$cls" htb rate "${down}kbit" ceil "${down}kbit"
         tc qdisc add dev "$IFACE" parent "1:$cls" fq_codel
-        tc filter add dev "$IFACE" protocol ip parent 1: prio 1 handle "$idx" fw classid "1:$cls"
+        tc filter add dev "$IFACE" protocol ip parent 1: prio "$MARKBASE" handle "$idx" fw classid "1:$cls"
         echo "  rule: $app down=${down}kbit up=${up}kbit class=1:$cls"
         idx=$((idx + 1))
     done

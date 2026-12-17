@@ -1,0 +1,65 @@
+#!/bin/bash
+#
+# werlist99-record - screen recorder (Win+R toggle)
+# wf-recorder + slurp region selection. Output: ~/Videos/werlist99-*.mp4
+#
+# Usage:
+#   werlist99-record start [region|full]   start recording
+#   werlist99-record stop                  stop and save
+#   werlist99-record toggle                start/stop (keybind)
+#   werlist99-record status                recording state
+#
+set -euo pipefail
+
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/werlist99"
+PIDFILE="$STATE_DIR/record.pid"
+OUTDIR="${WERLIST99_RECORD_DIR:-$HOME/Videos}"
+
+have() { command -v "$1" >/dev/null 2>&1; }
+recording() { [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE" 2>/dev/null)" 2>/dev/null; }
+
+start() {
+    recording && { echo "already recording (pid $(cat "$PIDFILE"))"; return 0; }
+    have wf-recorder || { echo "!! wf-recorder not installed" >&2; exit 1; }
+    mkdir -p "$OUTDIR" "$STATE_DIR"
+    local out
+    out="$OUTDIR/werlist99-$(date +%Y%m%d-%H%M%S).mp4"
+    local args=(-f "$out")
+    if [ "${1:-region}" = region ] && have slurp; then
+        local geo
+        geo="$(slurp 2>/dev/null || true)"
+        [ -n "$geo" ] && args+=(-g "$geo")
+    fi
+    wf-recorder "${args[@]}" >/dev/null 2>&1 &
+    echo $! > "$PIDFILE"
+    disown || true
+    echo "== Recording: $out (werlist99-record stop)"
+    have notify-send && notify-send "Werlist99" "Screen recording started" 2>/dev/null || true
+}
+
+stop() {
+    recording || { echo "not recording"; return 0; }
+    local pid
+    pid="$(cat "$PIDFILE")"
+    kill -INT "$pid" 2>/dev/null || true
+    rm -f "$PIDFILE"
+    echo "== Recording saved to $OUTDIR"
+    have notify-send && notify-send "Werlist99" "Recording saved" 2>/dev/null || true
+}
+
+case "${1:-}" in
+    start)  start "${2:-region}" ;;
+    stop)   stop ;;
+    toggle) recording && stop || start region ;;
+    status)
+        if recording; then
+            echo "Recording: ON (pid $(cat "$PIDFILE"))"
+        else
+            echo "Recording: OFF"
+        fi
+        ;;
+    *)
+        grep '^#' "$0" | sed 's/^# \{0,1\}//' | sed -n '/^Usage:/,/^$/p'
+        exit 1
+        ;;
+esac
