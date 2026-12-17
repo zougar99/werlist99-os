@@ -54,6 +54,7 @@ The design philosophy is simple:
 | Login | greetd + greetd-tuigreet |
 | Boot splash | Plymouth (Werlist99 theme) |
 | Installer | Calamares (fully Werlist99-branded) |
+| Settings | Qt6/QML app: live layouts, system health, privacy actions and system-tool launchers |
 
 ---
 
@@ -69,8 +70,9 @@ werlist99-os/
 │       ├── editions/           # Desktop/Core/Technician package lists (pacman)
 │       └── airootfs/           # /etc/werlist99 + systemd + skel + branding
 ├── configs/                    # labwc, waybar, calamares, foot, grub, snapper
-├── scripts/                    # werlist99 CLI suite (46 scripts)
+├── scripts/                    # werlist99 CLI suite and native-tool launchers
 │   └── werlist99               # main router → sub-scripts
+├── rust/                       # Rust CLI, D-Bus, layout, search and migration tools
 ├── packages/                   # PKGBUILDs (base, metapackages, settings app)
 ├── themes/                     # GTK/Qt/icons/plymouth
 ├── artwork/                    # logo master + make-branding.sh
@@ -89,6 +91,7 @@ Everything is scriptable through one entry point, `werlist99`:
 werlist99 layout list|set <preset>|current        # Hybrid/Win11/macOS/Minimal/Gaming
 werlist99 mode gaming on|off|auto|status          # Gaming Mode
 werlist99 bg list|suspend|resume|kill|auto on|off # Background apps control
+werlist99 settings gui                            # graphical Settings app (Desktop edition)
 werlist99 settings get|set|list|reset|export|import
 werlist99 doctor                                  # system health check
 werlist99 info | status | about | version
@@ -140,6 +143,16 @@ werlist99-brand <srcdir> <from> [--to NAME]     # rebrand a cloned tool as Werli
 werlist99-preview <layout>                      # headless screenshot of a layout (visual QA)
 werlist99 aur setup|list|search|install           # curated AUR layer
 werlist99 mirrors rank|apply|backup|restore       # smart Arch mirrors
+
+# Whole-system helpers
+werlist99 autostart list|enable|disable|service-* # per-user startup entries
+werlist99 disk-health [report]                    # local SMART health report
+werlist99 share send <file> [--encrypt]           # expiring local file drop
+werlist99 printers list|add|test                  # CUPS printers and SANE scanners
+werlist99 history list|show                       # pacman transaction history
+werlist99 usb list|watch|eject|auto-mount         # removable media controls
+werlist99 session available|add|remove|enable     # opt-in app session restore
+werlist99 audio status|default <node-id>          # PipeWire audio profiles
 ```
 
 ---
@@ -150,6 +163,11 @@ werlist99 mirrors rank|apply|backup|restore       # smart Arch mirrors
   governor to `performance`, boosts game processes, quiets background apps.
 - **Format Mode** — wipe `/home` and configs and return to a factory-fresh
   system in one command, protected by a separate format password.
+- **Settings app** — the Qt6/QML interface is included in the Desktop ISO,
+  opens with a working category list, applies layout presets, reports system
+  health, exposes read-only privacy information, and checks Gaming Mode
+  status. Disruptive gaming and privileged update/firewall actions stay explicit
+  in the CLI.
 - **Layout presets** — five desktop layouts, switchable live from
   the CLI or the Settings app, persisted per user.
 - **Snapshots & boot guard** — Btrfs subvolumes + snapper; if boot fails,
@@ -161,6 +179,11 @@ werlist99 mirrors rank|apply|backup|restore       # smart Arch mirrors
 - **Windows Migration Assistant** — detects NTFS partitions, copies your
   Documents/Pictures/Downloads/Desktop/Music/Videos, and converts
   Chrome/Edge bookmarks for Firefox import.
+- **Whole-system helpers** — manage per-user autostart, view local SMART disk
+  health, share files directly over a short-lived LAN link, configure/test IPP
+  printers, review pacman transactions, safely eject USB media, opt in to
+  privacy-minded app restore, and switch PipeWire devices. See
+  [docs/system-tools.md](docs/system-tools.md) for safety notes and dependencies.
 - **Open Source Toolbox** — 106 curated FOSS tools (12 categories), each
   with its license and upstream source code, installable in one command:
   `werlist99 toolbox install gimp`. Includes full **settings**, **ai** and
@@ -183,7 +206,8 @@ werlist99 mirrors rank|apply|backup|restore       # smart Arch mirrors
 ### Build the ISO (Arch Linux host required)
 
 ```bash
-sudo pacman -S --needed archiso makepkg squashfs-tools xorriso
+sudo pacman -Syu --needed base-devel archiso cargo qt6-base qt6-declarative qt6-tools \
+  squashfs-tools xorriso mtools dosfstools libisoburn
 git clone https://github.com/zougar99/werlist99-os.git
 cd werlist99-os/build/archiso
 
@@ -193,8 +217,8 @@ sudo ./build.sh technician   # Technician (repair live USB)
 sudo ./build.sh clean        # clean build artifacts
 ```
 
-The build compiles the Werlist99 PKGBUILDs with `makepkg`, publishes them
-into a local pacman repository (`repo-add`), assembles the archiso profile
+The build compiles the Rust CLI and Werlist99 PKGBUILDs with `makepkg`,
+publishes them into a local pacman repository (`repo-add`), assembles the archiso profile
 for the chosen edition, and runs `mkarchiso`. The finished ISO lands in
 `build/archiso/out/` with sha256/md5 checksums and an optional QEMU smoke
 test.
@@ -212,7 +236,8 @@ Guide: [docs/installation.md](docs/installation.md).
 ### Run the tests
 
 ```bash
-./tests/unit/run-tests.sh        # CLI unit tests (49 checks, no root)
+./tests/unit/run-tests.sh        # CLI + Settings wiring checks (no root)
+bash tests/unit/dbus-smoke.sh     # D-Bus integration (needs dbus-run-session and a built Rust CLI)
 ./tests/qemu-test.sh <iso>       # QEMU boot smoke test
 tests/resource-test.sh           # budget check on the deployed system
 ```
@@ -224,7 +249,8 @@ tests/resource-test.sh           # budget check on the deployed system
 | Document | Topic |
 |----------|-------|
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Project analysis & development roadmap |
-| [docs/IDEAS.md](docs/IDEAS.md) | Idea backlog (47 future feature ideas) |
+| [docs/IDEAS.md](docs/IDEAS.md) | 63-feature idea backlog and implementation status |
+| [docs/system-tools.md](docs/system-tools.md) | New system helper commands and safety notes |
 | [docs/arch-base.md](docs/arch-base.md) | Arch Linux base system (supersedes spec §2) |
 | [docs/spec-v2-part1.md](docs/spec-v2-part1.md) | Full specification V2 — sections 0–4 |
 | [docs/spec-v2-part2.md](docs/spec-v2-part2.md) | Full specification V2 — sections 5–15 |

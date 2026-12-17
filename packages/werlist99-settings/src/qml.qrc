@@ -1,20 +1,23 @@
 <!DOCTYPE RCC>
 <RCC version="1.0">
   <qresource prefix="/qml">
-    <file>qml/main.qml</file>
-    <file>qml/pages/NetworkPage.qml</file>
-    <file>qml/pages/SoundPage.qml</file>
-    <file>qml/pages/PersonalizationPage.qml</file>
-    <file>qml/pages/SystemPage.qml</file>
-    <file>qml/pages/PrivacyPage.qml</file>
-    <file>qml/pages/GamingPage.qml</file>
-    <file>qml/pages/FeaturesPage.qml</file>
-    <file>qml/pages/FormatPage.qml</file>
-    <file>qml/pages/AppsPage.qml</file>
-    <file>qml/pages/AccountsPage.qml</file>
-    <file>qml/pages/LanguagePage.qml</file>
-    <file>qml/pages/AccessibilityPage.qml</file>
-    <file>qml/pages/UpdatePage.qml</file>
-    <file>qml/pages/AboutPage.qml</file>
+    <file alias="main.qml">qml/main.qml</file>
+    <file alias="SettingsButton.qml">qml/SettingsButton.qml</file>
+    <file alias="toolbox.conf">../../../build/archiso/airootfs/etc/werlist99/toolbox.conf</file>
+    <file alias="NetworkPage.qml">qml/pages/NetworkPage.qml</file>
+    <file alias="SoundPage.qml">qml/pages/SoundPage.qml</file>
+    <file alias="PersonalizationPage.qml">qml/pages/PersonalizationPage.qml</file>
+    <file alias="SystemPage.qml">qml/pages/SystemPage.qml</file>
+    <file alias="PrivacyPage.qml">qml/pages/PrivacyPage.qml</file>
+    <file alias="GamingPage.qml">qml/pages/GamingPage.qml</file>
+    <file alias="FeaturesPage.qml">qml/pages/FeaturesPage.qml</file>
+    <file alias="FormatPage.qml">qml/pages/FormatPage.qml</file>
+    <file alias="AppsPage.qml">qml/pages/AppsPage.qml</file>
+    <file alias="AccountsPage.qml">qml/pages/AccountsPage.qml</file>
+    <file alias="LanguagePage.qml">qml/pages/LanguagePage.qml</file>
+    <file alias="AccessibilityPage.qml">qml/pages/AccessibilityPage.qml</file>
+    <file alias="UpdatePage.qml">qml/pages/UpdatePage.qml</file>
+    <file alias="SettingsToolsPage.qml">qml/pages/SettingsToolsPage.qml</file>
+    <file alias="AboutPage.qml">qml/pages/AboutPage.qml</file>
   </qresource>
 </RCC>

@@ -6,11 +6,45 @@ the upstream, keep the license, rebrand it Werlist99, ship it inside the
 project.
 
 The Werlist99 settings stack itself is already **GPL-3.0** with full
-source in this repo:
+source in this repo. The **Open-Source Tools** page in the Settings GUI is
+backed by the same `toolbox.conf` catalog: it shows package/license/source,
+opens an installed GUI tool through fixed executable allow-lists, prints
+upstream details, and can clone trusted catalog entries for development.
+Package installation stays in the explicit CLI flow (`werlist99 toolbox
+install`) rather than requesting privilege from the Settings process.
+
+## Extend the Settings GUI with QML modules
+
+External modules are loaded from the user or system module directories and
+appear as sidebar pages after a refresh. The starter workflow is:
+
+```bash
+werlist99-settings-module create display-tweaks "Display Tweaks"
+werlist99-settings-module validate \
+  "$HOME/.local/share/werlist99/settings/modules/display-tweaks"
+# Edit Main.qml, then choose Open-Source Tools → Refresh in Settings.
+```
+
+The user module path is `~/.local/share/werlist99/settings/modules/`; system
+modules may be installed under `/usr/share/werlist99/settings/modules/`.
+The starter source and manifest are in
+`packages/werlist99-settings/module-template/` and the packaged copy is
+`/usr/share/werlist99/settings/module-template/`. Each module has a
+`manifest.json` with an ID, name, version, category, declared license
+(prefer an SPDX identifier), optional HTTPS source URL and QML entrypoint. The
+`settingsTheme` and `systemActions` QML context objects are
+available to modules. See [settings-reference.md](settings-reference.md) for
+the manifest schema and trust boundary.
+
+Modules run in-process with the signed-in user's permissions; this is not a
+QML sandbox. Keep modules open source, declare their license and source URL,
+and review code before loading. The bridge accepts only explicitly
+allow-listed CLI actions and never invokes a shell; adding a new action
+requires a code review and change to `systemactions.cpp`.
 
 | Component | Source (this repo) | What it does |
 |-----------|--------------------|--------------|
-| `werlist99-settings` | `scripts/werlist99-settings` | Settings / Control Center (tabs, apply, first-run wizard) |
+| `werlist99-settings` | `scripts/werlist99-settings` | CLI key/value preference store; the Qt6/QML GUI is `werlist99-settings-gui` |
 | `werlist99-quicksettings` | `scripts/werlist99-quicksettings` | Quick Controls panel (zenity GUI + toggles) |
 | `werlist99-layout` | `scripts/werlist99-layout` | Desktop layout themes (hybrid, windows11, macos, minimal, gaming) |
 | `configs/layouts/` | `configs/layouts/` | Full waybar theme sources per layout |

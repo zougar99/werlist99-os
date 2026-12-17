@@ -1,9 +1,19 @@
 #!/bin/bash
-# werlist99-control-center - quick settings popup (Waybar click / Win+Q)
-# Opens the quick toggles panel; falls back to the full Settings app.
+# werlist99-control-center - quick controls / full Settings launcher.
 set -euo pipefail
+
 W="${WERLIST99_BIN:-/usr/local/bin}"
 if [ -x "$W/werlist99-quicksettings" ]; then
     exec "$W/werlist99-quicksettings"
 fi
-exec werlist99-settings
+
+gui="${WERLIST99_SETTINGS_GUI:-}"
+if [ -z "$gui" ]; then
+    gui="$(command -v werlist99-settings-gui 2>/dev/null || true)"
+fi
+if [ -n "$gui" ] && [ -x "$gui" ]; then
+    exec "$gui"
+fi
+
+echo "Werlist99 Settings is not installed (package: werlist99-settings)." >&2
+exit 127

@@ -1,7 +1,7 @@
 # Werlist99 OS — Analysis & Roadmap
 
 > Project analysis + development plan.
-> Last updated: 2026-12-11
+> Last updated: 2026-12-15
 
 ---
 
@@ -12,13 +12,13 @@
 | Area | State | Notes |
 |------|-------|-------|
 | Spec (V2) | ✅ Strong | 2 parts, ~960 lines; §2 superseded by docs/arch-base.md (Arch) |
-| CLI suite | ✅ Strong | 45 scripts + router, all shellcheck-clean at warning level |
+| CLI suite | ✅ Strong | 67 commands/launchers + router; new Rust-backed helpers included |
 | ISO build (archiso) | ✅ Wired | 3 editions (desktop/core/technician), PKGBUILDs + local repo, greetd, Plymouth |
 | Installer | ✅ Wired | Calamares with full Werlist99 branding |
-| Settings app | ⚠️ Scaffold | Qt6/QML, 16 pages + D-Bus backend (`werlist99-bus`); pages thin |
-| Tests | ✅ Growing | 47 unit tests + QEMU smoke + resource budgets + CI (lint/config/unit) |
-| Docs | ✅ Good | spec + 11 guides; AR/EN README |
-| Themes | ⚠️ Placeholder | GTK/Qt/icon themes are color stubs |
+| Settings app | 🟡 In progress | macOS-inspired Qt6/QML shell, Light/Dark/Auto palette, open-source catalog and external QML modules; advanced system backends remain partial |
+| Tests | 🟡 CI configured | CLI/Rust, D-Bus and Qt offscreen jobs are defined; targeted shell checks run in this workspace, but full Cargo/Qt/ISO validation remains pending |
+| Docs | ✅ Good | spec + implementation guides; AR/EN README |
+| Themes | 🟡 Partial | Settings palette is active; GTK/Qt/icon themes remain scaffolds |
 | Artwork | ⚠️ Basic | Logo SVG exists; wallpapers referenced but not generated |
 
 ### Bugs fixed in the 2026-12-11 dev pass
@@ -40,14 +40,14 @@
 
 | Gap | Spec | Severity |
 |-----|------|----------|
-| Welcome GUI (`werlist99-welcome-gui`, 5 screens) | §3.4 | High (first impression) |
+| Welcome GUI: richer previews and optional-software actions (current zenity/rofi tour is wired per-user) | §3.4 | Medium |
 | Windows migration bookmarks → Firefox live import | §3.3 | Medium (export done) |
 | Settings pages: real backends (Network/Sound/System…) | §7.4 | High |
-| Theme kit: GTK/Qt/icons beyond color stubs | §9 | Medium |
+| Theme kit: GTK/Qt/icons beyond the active Settings palette | §9 | Medium |
 | Wallpaper pair (light/dark) + generated PNG logo set | §0 | Medium |
 | AppArmor profiles (browser, downloads) | §2.9 | Medium |
 | grub-btrfs integration (snapshot boot entries) | §2.4 | Medium |
-| i18n (AR RTL in settings app, fr locale strings) | §1/§7 | Low |
+| Complete i18n (AR page strings and French locale; RTL mirroring exists) | §1/§7 | Low |
 | Win+1..9 pinned-launch combos | §15 | Low |
 | Combo snapping helpers (quarters) completeness | §15 | Low |
 
@@ -96,16 +96,17 @@ branded Werlist99):
 ## 3. Roadmap (priority order)
 
 ### P0 — First-run experience
-1. **Welcome GUI** (Qt/QML dialog app `werlist99-welcome-gui`): 5 skippable
-   screens (theme, layout preview, personality, window buttons, extras).
+1. The existing `werlist99-welcome` tour is now launched at labwc login and
+   stores completion in a per-user config marker; improve its previews and
+   make the optional-software choices install real packages.
 2. **Calamares late-chroot hook**: run `werlist99-debrand` + create
-   first-run flag; verify Windows-partition detection triggers `migrate`.
+   first-run state; verify Windows-partition detection triggers `migrate`.
 
 ### P1 — Settings app real backends
-3. Wire pages to `werlist99-bus` actions: Personalization (wallpaper/theme/
-   layout), System (snapshots + TRIM), Privacy (firewall presets + bg apps),
-   Gaming, Update, About.
-4. Network/Sound pages via NetworkManager/PulseAudio D-Bus (read-only first).
+3. Extend the macOS-inspired Settings shell with additional safe backends:
+   Personalization (wallpaper/theme/layout), System (snapshots + TRIM), Privacy
+   (firewall presets + background apps), Gaming, Update, and About.
+4. Network/Sound pages via NetworkManager/PipeWire interfaces (read-only first).
 
 ### P2 — System deepening
 5. grub-btrfs: snapshot entries in GRUB + `werlist99 snapshot boot <num>`.
@@ -116,7 +117,7 @@ branded Werlist99):
    table.
 
 ### P3 — Polish
-9. i18n (AR RTL strings in QML, `LANG=ar` switch in LanguagePage).
+9. Complete Arabic translations for page content and add French strings; RTL shell mirroring and Arabic sidebar labels are implemented.
 10. Win+1..9 pinned apps + quarter snapping helpers in `rc.xml`.
 11. Release engineering: `werlist99-repo-build` → GitHub Pages apt repo,
     signed ISO (`build.sh sign`), CHANGELOG → release notes.
@@ -132,8 +133,8 @@ branded Werlist99):
 3. `pacman` hook: auto `werlist99-debrand` post-transaction.
 4. GitHub Actions: archiso container build workflow (manual `[build]` trigger).
 
-For a wider menu of future features (47 ideas across desktop, system,
-branded apps, AI, gaming, privacy, ecosystem), see [IDEAS.md](IDEAS.md).
+For a wider menu of future features (63 ideas across desktop, system,
+apps, networking, privacy, security, and accessibility), see [IDEAS.md](IDEAS.md).
 
 ## 4. Working agreements
 
@@ -141,3 +142,101 @@ branded apps, AI, gaming, privacy, ecosystem), see [IDEAS.md](IDEAS.md).
   route + CI inventory entry + unit test + docs line.
 - `tests/unit/run-tests.sh` must stay green; shellcheck warning level clean.
 - Performance budgets (docs/performance.md) are regression gates.
+
+---
+
+## 5. Implementation audit — 2026-12-15
+
+### Baseline and findings
+
+The repository's existing headless CLI suite passed **117 assertions** before
+this pass. A source-level review found that the Settings app was not actually
+reachable in a Desktop ISO despite being built, and its QML could not reliably
+start: the qrc resource aliases did not match the URL loaded by C++, the page
+stack began with no selected index, category clicks did not update the stack,
+and several pages used a `Process` QML type that Qt Quick does not provide.
+The quick-settings fallback also launched the CLI preference store instead of
+the GUI. Separately, `werlist99 about` still identified the old Debian base.
+
+### Changes made
+
+- Added `werlist99-settings` to the Desktop edition package set and exposed the
+  GUI as `werlist99 settings gui` / `werlist99-settings-gui`.
+- Corrected qrc aliases and the Settings startup/navigation/search path.
+- Replaced the unsupported QML `Process` elements with a C++/QProcess bridge
+  that uses argv (never a shell), limits callable commands and avoids root-only
+  operations. Wired the safe core workflows and made unfinished controls say so
+  rather than appearing functional.
+- Fixed the quick-settings/full-settings launch path, corrected Arch identity
+  in the About/assistant/installer surfaces, and ported de-branding from stale
+  Debian tooling to Arch paths plus `mkinitcpio`.
+- Changed layout selection to persist only in the user's state directory; the
+  shared `/etc/werlist99/layouts.json` preset catalog is now read-only.
+- Fixed ISO host dependency checks: `makepkg` is no longer treated as a
+  pacman package, Qt build tools are installed before the Settings PKGBUILD,
+  and dependency installation uses a full Arch upgrade (`pacman -Syu`).
+- Reworked the session D-Bus service to register an introspected interface,
+  read the actual `key=value` settings format, write user preferences atomically
+  with mode `0600`, and enforce an exact read-only command allow-list.
+- Added static Settings wiring checks, a D-Bus integration smoke test, and a
+  Qt6 offscreen build/QML smoke job in CI.
+
+### Remaining release gates
+
+1. Run the new Qt/D-Bus CI jobs and fix any Arch/Qt-version-specific issues.
+2. Build and boot each ISO edition on an Arch host/QEMU; this Debian-based
+   workspace cannot perform a real `mkarchiso` build.
+3. Continue the global GTK/Qt theme kit, complete Arabic page translations,
+   account and accessibility backends, and privileged update/firewall flows.
+   RTL shell mirroring and safe user-level appearance preferences are now in
+   place; privileged administration remains outside the Settings bridge.
+
+---
+
+## 6. Whole-system helper implementation — 2026-12-15
+
+Added eight Rust-backed commands behind `werlist99`, registered them in
+`features.conf`, added their Desktop Edition runtime tools, documented the
+commands, and put help checks in CI:
+
+- Startup entries and per-user systemd services (`werlist99 autostart`).
+- SMART health/error/temperature/wear reports (`disk-health`).
+- Expiring one-use LAN file share with a recipient download click and optional
+  GPG encryption (`share`).
+- Printer/scanner discovery, IPP/IPPS setup, and a small test print (`printers`).
+- Pacman transaction details plus visible same-day Snapper entries (`history`).
+- USB inventory/notifications/safe eject and Thunar auto-mount preferences (`usb`).
+- Explicit app selection and opt-in labwc startup restore (`session`).
+- PipeWire node listing and default device selection (`audio`).
+
+These are CLI-first MVPs. The optional Settings GUI pages and actual Arch
+hardware/session end-to-end tests remain follow-up work; see
+[docs/system-tools.md](system-tools.md).
+
+---
+
+## 7. Settings/Desktop polish — 2026-12-15
+
+- Reworked the Qt6/QML Settings shell with a macOS-inspired searchable
+  sidebar, history navigation, rounded controls and Light/Dark/Auto palette.
+- Added the 20-entry open-source Settings catalog to the GUI, with package,
+  license and upstream source metadata; launching is fixed-allow-list only,
+  and source development is shell-free and restricted to catalog entries.
+- Added discoverable external QML modules, a GPL-3.0 starter template,
+  `werlist99-settings-module create|validate|path|list`, per-user refresh, and
+  module manifest/path validation. Module code is explicitly documented as
+  trusted user code, not sandboxed.
+- Wired the welcome tour into labwc autostart with a per-user marker and added
+  a read-only connected-display inventory plus the `wdisplays` arranger entry.
+  Arabic sidebar labels, RTL layout mirroring, keyboard focus and accessible
+  control names were added; full page translations remain open.
+
+### Validation status
+
+Shell syntax checks and `git diff --check` passed. Targeted module scaffold /
+validation, toolbox source/develop dry-run, display inventory mock, and welcome
+per-user marker/reset checks passed. This workspace does not have Cargo, qmake,
+Qt QML tools or an Arch build host installed, so the full unit suite, Qt offscreen
+build/runtime, ISO build and real hardware/session tests have **not** been run.
+The CI configuration now builds every built-in page and a sample external QML
+module offscreen; its result is not available until CI runs.

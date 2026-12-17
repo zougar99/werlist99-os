@@ -21,6 +21,7 @@ swappy
 wl-clipboard
 wtype
 wlr-randr
+wdisplays
 xwayland
 xdg-desktop-portal-wlr
 xdg-desktop-portal-gtk
@@ -71,6 +72,12 @@ vulkan-intel
 vulkan-radeon
 vdpauinfo
 mesa-utils
+
+# ---------- Removable media & diagnostics ----------
+smartmontools
+udisks2
+xfconf
+qrencode
 
 # ---------- Files ----------
 thunar
@@ -163,9 +170,6 @@ ca-certificates
 gnupg
 flatpak
 base-devel
-python
-python-pip
-python-gobject
 gtk3
 
 # ---------- Installer ----------

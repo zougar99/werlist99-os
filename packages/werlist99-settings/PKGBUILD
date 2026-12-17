@@ -6,7 +6,25 @@ pkgdesc="Werlist99 OS Settings application (Qt6/QML + D-Bus backend)"
 arch=('x86_64')
 url="https://github.com/zougar99/werlist99-os"
 license=('GPL-3.0-only')
-depends=('qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-wayland' 'python-gobject')
+depends=('werlist99-base' 'qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-wayland')
+optdepends=(
+    'gnome-control-center: complete GNOME settings panels'
+    'systemsettings: KDE modular settings center'
+    'lxqt-config: lightweight Qt settings modules'
+    'lxappearance: GTK theme and icon settings'
+    'qt6ct: Qt 6 application appearance controls'
+    'kvantum: Qt widget theme manager'
+    'pavucontrol: PipeWire/PulseAudio mixer'
+    'blueman: Bluetooth device manager'
+    'nm-connection-editor: NetworkManager connection editor'
+    'wdisplays: Wayland monitor configuration'
+    'brightnessctl: backlight controls'
+    'gammastep: night-light controls'
+    'flatseal: Flatpak permission controls'
+    'gnome-disk-utility: disk management'
+    'gufw: firewall interface'
+    'nwg-look: GTK appearance controls on wlroots (AUR)'
+)
 makedepends=('qt6-tools')
 source=("werlist99-${pkgver}.tar.gz")
 sha256sums=('SKIP')
@@ -29,4 +47,8 @@ Exec=werlist99-settings-gui
 Icon=werlist99-logo
 Categories=Settings;System;
 EOF
+
+    install -d "$pkgdir/usr/share/werlist99/settings/module-template"
+    cp -a "$srcdir/packages/werlist99-settings/module-template/." \
+        "$pkgdir/usr/share/werlist99/settings/module-template/"
 }

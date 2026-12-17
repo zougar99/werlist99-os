@@ -1,0 +1,34 @@
+#!/bin/bash
+# Read-only connected-monitor inventory for Wayland (wlr-randr) or X11.
+set -euo pipefail
+
+usage() {
+    echo "Usage: werlist99 display list"
+    echo "       werlist99 display help"
+}
+
+case "${1:-list}" in
+    list|current)
+        if [ -n "${WERLIST99_WLR_RANDR:-}" ] && [ -x "$WERLIST99_WLR_RANDR" ]; then
+            exec "$WERLIST99_WLR_RANDR"
+        fi
+        if [ -n "${WAYLAND_DISPLAY:-}" ] && command -v wlr-randr >/dev/null 2>&1; then
+            exec wlr-randr
+        fi
+        if command -v xrandr >/dev/null 2>&1; then
+            exec xrandr --query
+        fi
+        if command -v wlr-randr >/dev/null 2>&1; then
+            exec wlr-randr
+        fi
+        echo "No supported display inventory tool found (install wlr-randr or xrandr)." >&2
+        exit 127
+        ;;
+    help|-h|--help)
+        usage
+        ;;
+    *)
+        usage >&2
+        exit 2
+        ;;
+esac

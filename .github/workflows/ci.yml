@@ -16,8 +16,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y shellcheck
-          # werlist99-bus is a python script; shellcheck cannot parse its shebang
-          find scripts -maxdepth 1 -type f ! -name 'werlist99-bus' -print0 | \
+          find scripts -maxdepth 1 -type f -print0 | \
             xargs -0 shellcheck -x -S error -e SC1090,SC1091
           shellcheck -x -S error -e SC1090,SC1091 \
             build/archiso/build.sh \
@@ -28,47 +27,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
 
-      - name: Validate layouts.json
+      - name: Validate repository data and Settings wiring in Rust
+        run: cargo run --manifest-path rust/Cargo.toml -- ci-check "$GITHUB_WORKSPACE"
+
+      - name: Calamares branding sync (configs/ must mirror airootfs master)
         run: |
-          python3 - <<'EOF'
-          import json, os
-          d = json.load(open('configs/layouts.json'))
-          required = {'hybrid','windows11','macos','minimal','gaming'}
-          assert set(d['layouts']) == required, set(d['layouts']) ^ required
-          for name, layout in d['layouts'].items():
-              assert 'name' in layout, name
-          import xml.dom.minidom  # noqa
-          print('layouts.json OK')
-          EOF
-
-      - name: Validate toolbox catalog
-        run: |
-          python3 - <<'EOF'
-          n = 0
-          for line in open('build/archiso/airootfs/etc/werlist99/toolbox.conf', encoding='utf-8'):
-              line = line.strip()
-              if not line or line.startswith('#'):
-                  continue
-              parts = line.split('|')
-              assert len(parts) == 6, f'bad row ({len(parts)} fields): {line}'
-              cat, name, pkg, lic, src, desc = parts
-              assert src.startswith('https://'), f'bad source URL: {name}'
-              assert lic and name and pkg and desc, f'empty field: {line}'
-              n += 1
-          assert n >= 90, f'catalog too small: {n}'
-          print(f'toolbox catalog OK ({n} tools)')
-          EOF
-
-      - name: Validate Waybar config JSON
-        run: python3 -m json.tool configs/waybar/config.json >/dev/null
-
-      - name: Validate Calamares
-        run: |
-          grep -q 'componentName: werlist99' \
-            build/archiso/airootfs/etc/calamares/branding/werlist99/branding.desc
-          grep -q 'branding: werlist99' \
-            build/archiso/airootfs/etc/calamares/settings.conf
+          diff -r configs/calamares build/archiso/airootfs/etc/calamares \
+            || { echo '::error::Calamares configs drifted - airootfs/etc/calamares is master, copy it to configs/calamares'; exit 1; }
 
       - name: Package lists present (3 editions, Arch/pacman)
         run: |
@@ -78,6 +45,8 @@ jobs:
             grep -q '^werlist99-' "build/archiso/editions/werlist99-${e}.pkgs" \
               || { echo "$e list has no werlist99 metapackage"; exit 1; }
           done
+          grep -qx 'werlist99-settings' build/archiso/editions/werlist99-desktop.pkgs \
+            || { echo 'Desktop ISO does not install werlist99-settings'; exit 1; }
 
       - name: PKGBUILDs parse (bash -n)
         run: |
@@ -87,26 +56,29 @@ jobs:
           bash -n build/archiso/build.sh
           bash -n build/archiso/profiledef.sh
 
-      - name: QML <-> qrc consistency
+      - name: Verify Python runtime removal and package metadata
         run: |
-          python3 - <<'EOF'
-          import re, os
-          base = 'packages/werlist99-settings/src'
-          qrc = open(os.path.join(base, 'qml.qrc')).read()
-          missing = []
-          for m in re.findall(r'<file>([^<]+)</file>', qrc):
-              if not os.path.exists(os.path.join(base, m)):
-                  missing.append(m)
-          assert not missing, f"qrc references missing files: {missing}"
-          print('all QML resources present')
-          EOF
+          test -z "$(find . -path './.git' -prune -o -type f \
+            \( -name '*.py' -o -name '*.pyc' \) -print -quit)"
+          if grep -RniE '(^#!.*python|(^|[^[:alnum:]_])python([23])?([^[:alnum:]_]|$)|PyGObject)' scripts tests; then
+            echo '::error::Project-owned runtime and test scripts must not depend on Python'
+            exit 1
+          fi
+          if grep -En '^[[:space:]]*python(-pip|-gobject)?[[:space:]]*$' build/archiso/editions/*.pkgs; then
+            echo '::error::Obsolete direct Python runtime packages remain in an edition list'
+            exit 1
+          fi
+          if grep -Ein 'python|PyGObject' packages/*/PKGBUILD; then
+            echo '::error::Werlist99 runtime packages must not depend on Python bindings'
+            exit 1
+          fi
 
       - name: All referenced CLI scripts exist
         run: |
           for s in werlist99 werlist99-layout werlist99-mode werlist99-bg \
                    werlist99-password werlist99-format werlist99-gaming-monitor \
                    werlist99-terminal werlist99-gaming-status werlist99-snapshot \
-                   werlist99-settings \
+                   werlist99-settings werlist99-settings-module \
                    werlist99-bootguard werlist99-repo-build werlist99-debrand \
                    werlist99-welcome werlist99-dotfiles werlist99-set-wallpaper \
                    werlist99-appmenu werlist99-appmenu-click werlist99-control-center \
@@ -122,44 +94,21 @@ jobs:
                    werlist99-store werlist99-aur werlist99-quicksettings \
                    werlist99-shortcuts werlist99-record werlist99-launch \
                    werlist99-power werlist99-shred werlist99-mirrors \
+                   werlist99-autostart werlist99-disk-health werlist99-share \
+                   werlist99-printers werlist99-history werlist99-usb \
+                   werlist99-session werlist99-audio werlist99-display \
                    werlist99-toolbox \
-                   werlist99-bus werlist99-update werlist99-update-check; do
+                   werlist99-bus werlist99-update werlist99-update-check \
+                   werlist99-rust-launch; do
             test -f "scripts/$s" || { echo "missing scripts/$s"; exit 1; }
           done
 
-      - name: Feature registry files exist
+      - name: Calamares settings wiring
         run: |
-          python3 - <<'EOF'
-          import os, re
-          reg = open('build/archiso/airootfs/etc/werlist99/features.conf').read()
-          base = 'build/archiso/airootfs/etc/werlist99'
-          for m in re.findall(r'file:\s*([\w.-]+)', reg):
-              assert os.path.exists(os.path.join(base, m)), f"missing {m}"
-          for m in re.findall(r'script:\s*([\w-]+)', reg):
-              assert os.path.exists(f'scripts/{m}'), f"missing scripts/{m}"
-          assert os.path.exists('build/archiso/airootfs/usr/share/werlist99/settings.defaults')
-          print('feature registry OK')
-          EOF
-
-      - name: Calamares branding sync (configs/ must mirror airootfs master)
-        run: |
-          diff -r configs/calamares build/archiso/airootfs/etc/calamares \
-            || { echo '::error::Calamares configs drifted - airootfs/etc/calamares is master, copy it to configs/calamares'; exit 1; }
-
-      - name: Validate calamares settings (YAML)
-        run: |
-          python3 - <<'EOF'
-          try:
-              import yaml
-          except ImportError:
-              print('PyYAML not available - skipping parse (sync check above still applies)')
-              raise SystemExit(0)
-          for f in ('build/archiso/airootfs/etc/calamares/settings.conf',
-                    'build/archiso/airootfs/etc/calamares/modules/partition.yml',
-                    'build/archiso/airootfs/etc/calamares/modules/users.yml'):
-              yaml.safe_load(open(f))
-              print(f, 'OK')
-          EOF
+          grep -q 'componentName: werlist99' \
+            build/archiso/airootfs/etc/calamares/branding/werlist99/branding.desc
+          grep -q 'branding: werlist99' \
+            build/archiso/airootfs/etc/calamares/settings.conf
 
       - name: Generate SBOM (package list SPDX-lite)
         run: |
@@ -183,6 +132,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Rust formatting, unit tests and native CLI build
+        run: |
+          cargo fmt --manifest-path rust/Cargo.toml -- --check
+          cargo test --manifest-path rust/Cargo.toml
+          cargo build --manifest-path rust/Cargo.toml
 
       - name: CLI unit tests (no root)
         run: bash tests/unit/run-tests.sh
@@ -193,9 +151,12 @@ jobs:
     container: archlinux:latest
     steps:
       - name: Install test tooling
-        run: pacman -Syu --noconfirm --needed bash coreutils grep gawk sed findutils diffutils
+        run: pacman -Syu --noconfirm --needed bash coreutils grep gawk sed findutils diffutils dbus cargo rust jq
 
       - uses: actions/checkout@v4
+
+      - name: Build Rust tools
+        run: cargo build --manifest-path rust/Cargo.toml
 
       - name: Unit tests on Arch
         run: bash tests/unit/run-tests.sh
@@ -204,8 +165,45 @@ jobs:
         run: |
           bash scripts/werlist99 help
           bash scripts/werlist99-toolbox categories
+          bash scripts/werlist99-settings-module --help
+          bash scripts/werlist99-display help
           bash scripts/werlist99-docs list
+          for tool in autostart disk-health share printers history usb session audio; do
+            bash "scripts/werlist99-$tool" help
+          done
           bash scripts/werlist99-brand 2>/dev/null && exit 1 || true   # must show usage
+
+      - name: Settings D-Bus integration smoke
+        run: bash tests/unit/dbus-smoke.sh
+
+  settings-app:
+    name: Settings GUI build and QML smoke test
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Install Qt build and runtime tools
+        run: pacman -Syu --noconfirm --needed base-devel qt6-base qt6-declarative qt6-tools
+
+      - uses: actions/checkout@v4
+
+      - name: Build the Settings GUI out of tree
+        run: |
+          mkdir -p "$RUNNER_TEMP/werlist99-settings-build"
+          cd "$RUNNER_TEMP/werlist99-settings-build"
+          qmake6 "$GITHUB_WORKSPACE/packages/werlist99-settings/src/src.pro"
+          make -j"$(nproc)"
+
+      - name: Load built-in pages and a sample QML module offscreen
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+        run: |
+          module_root="$RUNNER_TEMP/werlist99-settings-modules"
+          mkdir -p "$module_root/sample-module"
+          cp -a "$GITHUB_WORKSPACE/packages/werlist99-settings/module-template/." \
+            "$module_root/sample-module/"
+          WERLIST99_SETTINGS_MODULES_DIR="$module_root" \
+            "$RUNNER_TEMP/werlist99-settings-build/werlist99-settings" --smoke-test
 
   preview:
     name: Visual preview (best effort)

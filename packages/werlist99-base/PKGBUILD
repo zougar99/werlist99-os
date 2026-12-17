@@ -4,10 +4,11 @@ pkgname=werlist99-base
 pkgver=1.0
 pkgrel=1
 pkgdesc="Werlist99 OS base system: CLI suite, /etc/werlist99 configs, units, branding"
-arch=('any')
+arch=('x86_64')
 url="https://github.com/zougar99/werlist99-os"
 license=('GPL-3.0-only')
-depends=('bash' 'python' 'jq' 'systemd')
+depends=('bash' 'jq' 'systemd')
+makedepends=('cargo')
 optdepends=(
   'snapper: snapshots + rollback'
   'btrfs-progs: btrfs filesystem support'
@@ -15,6 +16,18 @@ optdepends=(
   'zram-generator: zram swap'
   'nftables: firewall presets'
   'greetd: Wayland session login'
+  'smartmontools: local disk health reports'
+  'gnupg: encrypted local file sharing'
+  'qrencode: terminal QR codes for local file sharing'
+  'cups: printer discovery, setup and test jobs'
+  'sane: scanner discovery'
+  'udisks2: safely unmount and eject removable media'
+  'xfconf: per-user Thunar auto-mount controls'
+  'thunar-volman: Thunar removable-media settings'
+  'libnotify: removable-media watch notifications'
+  'pipewire: audio device profiles'
+  'wireplumber: PipeWire device control with wpctl'
+  'gtk3: opt-in app session restore'
 )
 source=("werlist99-${pkgver}.tar.gz")
 sha256sums=('SKIP')
@@ -24,11 +37,17 @@ backup=(
   'etc/werlist99/features.conf'
 )
 
+build() {
+  CARGO_TARGET_DIR="$srcdir/rust/target" cargo build --release --manifest-path "$srcdir/rust/Cargo.toml"
+}
+
 package() {
   local root="$srcdir"
 
-  # ---- CLI suite → /usr/local/bin ----
+  # ---- Rust CLI tools and shell dispatchers → /usr/local/bin ----
   install -d "$pkgdir/usr/local/bin"
+  install -Dm755 "$srcdir/rust/target/release/werlist99-tools" \
+    "$pkgdir/usr/local/bin/werlist99-tools"
   local s
   for s in "$root"/scripts/*; do
     [ -f "$s" ] || continue

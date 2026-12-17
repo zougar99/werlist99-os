@@ -25,9 +25,8 @@ packages/*/src/Makefile
 # Calamares-generated
 configs/calamares/bootstrap-hybrid/*.img
 
-# Python/Qt
-__pycache__/
-*.py[cod]
+# Rust and Qt build output
+rust/target/
 *.o
 *.a
 

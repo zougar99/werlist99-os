@@ -9,9 +9,9 @@
 #        werlist99-clipboard backend               print detected backend
 # Shortcut: Win+V (labwc keybind)
 #
-# Backend probe order (Debian 12 compatible):
-#   copyq   - X11/wayland via Qt (available in bookworm)
-#   clipman - wl-clipboard manager (available in bookworm, Wayland)
+# Backend probe order supports both X11 and Wayland sessions:
+#   copyq   - Qt clipboard manager
+#   clipman - wl-clipboard manager (Wayland)
 #   cliphist- trixie+ (used if present)
 #
 set -euo pipefail

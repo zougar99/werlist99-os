@@ -30,11 +30,13 @@ have() { command -v "$1" >/dev/null 2>&1; }
 [ -r "$conf" ] || { echo "!! catalog not found: $conf" >&2; exit 1; }
 
 field() { # field <name> <col 1-6>
-    grep -iE "^[a-z-]+\|$1\|" "$conf" | head -1 | cut -d'|' -f"$2"
+    awk -F'|' -v name="$1" -v column="$2" \
+        'tolower($2) == tolower(name) { print $column; exit }' "$conf"
 }
 
-match_name() { # match_name <name> -> matching catalog line
-    grep -iE "^[a-z-]+\|$1\|" "$conf" | head -1
+match_name() { # match_name <name> -> matching catalog line (literal, case-insensitive)
+    awk -F'|' -v name="$1" \
+        'tolower($2) == tolower(name) { print; exit }' "$conf"
 }
 
 categories() {
@@ -121,6 +123,20 @@ install_one() {
     echo "== Installed: $pkg"
 }
 
+install_set() {
+    local requested="${1:-}" found=0 line category name
+    [[ "$requested" =~ ^[a-z-]+$ ]] || { echo "!! invalid or missing category" >&2; return 2; }
+    while IFS= read -r line; do
+        [[ "$line" =~ ^[a-z-]+\| ]] || continue
+        IFS='|' read -r category name _ <<< "$line"
+        [ "$category" = "$requested" ] || continue
+        found=1
+        install_one "$name"
+    done < "$conf"
+    [ "$found" -eq 1 ] || { echo "!! unknown toolbox set: $requested" >&2; return 1; }
+    echo "== Set installed: $requested"
+}
+
 case "${1:-}" in
     categories) categories ;;
     list)       list_cat "${2:-}" ;;
@@ -153,10 +169,7 @@ case "${1:-}" in
         ;;
     install-set)
         [ -n "${2:-}" ] || { echo "usage: install-set <set>" >&2; exit 1; }
-        grep -E "^${2}\|" "$conf" | cut -d'|' -f3 | sed 's/ (AUR)//' \
-            | xargs -r sudo pacman -S --needed --noconfirm \
-            || { echo "!! unknown set or install failed: ${2:-}" >&2; exit 1; }
-        echo "== Set installed: ${2:-}"
+        install_set "${2:-}"
         ;;
     rofi)
         have rofi || { echo "!! rofi not installed" >&2; exit 1; }

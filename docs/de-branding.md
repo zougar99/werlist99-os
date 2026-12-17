@@ -7,7 +7,7 @@ engine underneath — but the user only meets it in the Terminal, on purpose.
 
 ```yaml
 Visible:     Werlist99 branding (logo, name, colors)
-Hidden:      Linux, Tux, Debian, distro logos, kernel chatter
+Hidden:      Linux, Tux, upstream distro logos, kernel chatter
 Exceptions:  About page + terminal (truthful system info)
 ```
 
@@ -30,9 +30,10 @@ Exceptions:  About page + terminal (truthful system info)
 werlist99-debrand            # scan + strip residual branding (run at build + after updates)
 ```
 
-`scripts/werlist99-debrand` scrubs: plymouth defaults, GRUB `GRUB_DISTRIBUTOR`,
-os-release `LOGO=`, motd/issue banners, Firefox brand strings in policies.
-Run automatically after every `werlist99 update` (pacman post-transaction).
+`scripts/werlist99-debrand` applies the Arch-specific Plymouth/initramfs,
+Firefox policy, MOTD, `/etc/os-release` display-name and shell-banner changes.
+Run it as root. `werlist99 update` invokes its fast mode after package updates;
+use `sudo werlist99-debrand full` when the initramfs theme must be refreshed.
 
 ## Rules
 

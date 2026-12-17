@@ -10,6 +10,22 @@ set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 SCRIPTS="$ROOT/scripts"
+if [ -n "${WERLIST99_RUST_BIN:-}" ]; then
+    RUST_BIN="$WERLIST99_RUST_BIN"
+elif [ -x "$ROOT/rust/target/debug/werlist99-tools" ]; then
+    RUST_BIN="$ROOT/rust/target/debug/werlist99-tools"
+elif [ -x "$ROOT/rust/target/release/werlist99-tools" ]; then
+    RUST_BIN="$ROOT/rust/target/release/werlist99-tools"
+else
+    command -v cargo >/dev/null 2>&1 || { echo "cargo is required to build the Rust tools" >&2; exit 127; }
+    if ! cargo build --manifest-path "$ROOT/rust/Cargo.toml"; then
+        echo "failed to build the Rust tools; unit tests cannot run" >&2
+        exit 1
+    fi
+    RUST_BIN="$ROOT/rust/target/debug/werlist99-tools"
+fi
+[ -x "$RUST_BIN" ] || { echo "Rust tools binary not found: $RUST_BIN" >&2; exit 127; }
+export WERLIST99_RUST_BIN="$RUST_BIN"
 TMP="$(mktemp -d /tmp/werlist99-test-XXXXXX)"
 export HOME="$TMP/home"
 export XDG_CONFIG_HOME="$TMP/config"
@@ -39,6 +55,10 @@ expect_contains() { # expect_contains <name> <haystack> <needle>
     case "$2" in *"$3"*) ok "$1" ;; *) bad "$1" "missing [$3] in: [$2]" ;; esac
 }
 
+expect_not_contains() { # expect_not_contains <name> <haystack> <needle>
+    case "$2" in *"$3"*) bad "$1" "unexpected [$3] in: [$2]" ;; *) ok "$1" ;; esac
+}
+
 expect_rc() { # expect_rc <name> <got-rc> <want-rc>
     if [ "$2" = "$3" ]; then ok "$1"; else bad "$1" "rc=$2 want=$3  output: $LAST_OUT"; fi
 }
@@ -56,11 +76,47 @@ run "$W" version
 expect_contains "version prints release" "$LAST_OUT" "Werlist99 OS 1.0 Atlas"
 run "$W" about
 expect_contains "about mentions license" "$LAST_OUT" "GPL-3.0"
+expect_contains "about names the Arch Linux base" "$LAST_OUT" "based on Arch Linux"
+expect_not_contains "about no longer claims Debian" "$LAST_OUT" "Debian"
+# GUI is injected as a fake executable so this remains safe on headless CI.
+printf '#!/bin/sh\nprintf "settings-gui-launched\\n"\n' > "$TMP/settings-gui"
+chmod +x "$TMP/settings-gui"
+export WERLIST99_SETTINGS_GUI="$TMP/settings-gui"
+run "$W" settings gui
+expect_eq "settings gui launches the GUI entry point" "$LAST_OUT" "settings-gui-launched"
+expect_rc "settings gui exits 0" "$RC" 0
+unset WERLIST99_SETTINGS_GUI
 run "$W" help
 expect_contains "help lists layout" "$LAST_OUT" "layout"
 expect_contains "help lists firewall" "$LAST_OUT" "firewall"
+for tool in autostart disk-health share printers history usb session audio; do
+    run "$W" "$tool" help
+    expect_rc "$tool help exits successfully" "$RC" 0
+    expect_contains "$tool help shows usage" "$LAST_OUT" "Usage"
+done
 run "$W" version
 expect_rc "version exits 0" "$RC" 0
+export WERLIST99_SETTINGS_MODULES_DIR="$TMP/settings-modules"
+run "$W" settings-module create sample-settings "Sample Settings"
+expect_rc "module scaffold creates" "$RC" 0
+expect_contains "module scaffold path shown" "$LAST_OUT" "$TMP/settings-modules/sample-settings"
+run "$W" settings-module validate "$TMP/settings-modules/sample-settings"
+expect_rc "scaffold module validates" "$RC" 0
+expect_contains "module validator reports id" "$LAST_OUT" "sample-settings"
+expect_fail "module scaffolder rejects unsafe id" "$W" settings-module create '../bad' Bad
+expect_fail "module validator rejects missing directory" "$W" settings-module validate "$TMP/no-module"
+run "$W" settings-module path
+expect_eq "module path honors user override" "$LAST_OUT" "$TMP/settings-modules"
+unset WERLIST99_SETTINGS_MODULES_DIR
+
+echo "== multi-monitor inventory =="
+printf '#!/bin/sh\nprintf "DP-1 connected 1920x1080\\n"\n' > "$TMP/mock-wlr-randr"
+chmod +x "$TMP/mock-wlr-randr"
+export WERLIST99_WLR_RANDR="$TMP/mock-wlr-randr"
+run "$W" display list
+expect_rc "display inventory exits 0" "$RC" 0
+expect_contains "display inventory lists connected output" "$LAST_OUT" "DP-1 connected"
+unset WERLIST99_WLR_RANDR
 
 echo "== settings store =="
 export WERLIST99_SETTINGS_DEFAULTS="$TMP/defaults.conf"
@@ -98,10 +154,15 @@ mkdir -p "$XDG_CONFIG_HOME/werlist99"
 printf "nova\n" > "$XDG_CONFIG_HOME/werlist99/layout.current"
 run "$SCRIPTS/werlist99-layout" current
 expect_eq "legacy nova selection falls back to hybrid" "$LAST_OUT" "hybrid"
+LAYOUTS_BEFORE="$(sha256sum "$WERLIST99_LAYOUTS" | awk '{print $1}')"
 run "$SCRIPTS/werlist99-layout" set macos
 expect_contains "set macos ok" "$LAST_OUT" "Layout set: macos"
+LAYOUTS_AFTER="$(sha256sum "$WERLIST99_LAYOUTS" | awk '{print $1}')"
+expect_eq "layout choice does not rewrite the shared preset catalog" "$LAYOUTS_AFTER" "$LAYOUTS_BEFORE"
 run "$SCRIPTS/werlist99-layout" current
 expect_eq "current remembers choice" "$LAST_OUT" "macos"
+run "$SCRIPTS/werlist99-layout" list
+expect_contains "list marks current layout" "$LAST_OUT" "macOS *"
 expect_fail "invalid layout rejected" "$SCRIPTS/werlist99-layout" set windows95
 echo "== smart search =="
 run "$SCRIPTS/werlist99-search" "calc:2+2"
@@ -179,6 +240,14 @@ run "$SCRIPTS/werlist99-welcome"
 expect_eq "welcome skips when done" "$LAST_OUT" ""
 run "$SCRIPTS/werlist99-welcome" --reset
 [ ! -f "$TMP/first-run" ] && ok "welcome --reset clears flag" || bad "welcome --reset clears flag"
+unset WERLIST99_FIRST_RUN
+run "$SCRIPTS/werlist99-welcome"
+expect_rc "welcome uses per-user default marker" "$RC" 0
+[ "$(cat "$XDG_CONFIG_HOME/werlist99/first-run" 2>/dev/null)" = "done" ] \
+    && ok "welcome writes per-user marker without root" || bad "welcome writes per-user marker without root"
+run "$SCRIPTS/werlist99-welcome" --reset
+[ ! -f "$XDG_CONFIG_HOME/werlist99/first-run" ] \
+    && ok "welcome reset clears per-user marker" || bad "welcome reset clears per-user marker"
 
 echo "== quick settings =="
 run "$SCRIPTS/werlist99-quicksettings" --list
@@ -220,6 +289,49 @@ expect_contains "settings set lists Control Center" "$LAST_OUT" "GNOME Control C
 expect_contains "settings set lists wdisplays" "$LAST_OUT" "wdisplays"
 run "$SCRIPTS/werlist99-toolbox" info pavucontrol
 expect_contains "settings tool info license" "$LAST_OUT" "GPL-2.0"
+# Exercise install-set's package-manager routing without touching the host.
+mkdir -p "$TMP/mock-toolbox-bin" "$TMP/mock-toolbox-tools"
+cat > "$TMP/mock-toolbox.conf" <<'EOF'
+settings|Mock Repo Tool|mock-repo-tool|MIT|https://example.org/repo|Test repository package routing
+settings|Mock AUR Tool|mock-aur-tool (AUR)|GPL-3.0-only|https://example.org/aur|Test AUR package routing
+development|Unrelated Tool|must-not-install|MIT|https://example.org/other|Not part of this set
+EOF
+cat > "$TMP/mock-toolbox-bin/pacman" <<'EOF'
+#!/bin/sh
+[ "${1:-}" = "-Si" ] && exit 0
+exit 91
+EOF
+cat > "$TMP/mock-toolbox-bin/sudo" <<'EOF'
+#!/bin/sh
+printf 'system %s\n' "$*" >> "$WERLIST99_TEST_INSTALL_LOG"
+EOF
+cat > "$TMP/mock-toolbox-tools/werlist99-aur" <<'EOF'
+#!/bin/sh
+printf 'aur %s\n' "$*" >> "$WERLIST99_TEST_INSTALL_LOG"
+EOF
+chmod +x "$TMP/mock-toolbox-bin/pacman" "$TMP/mock-toolbox-bin/sudo" \
+    "$TMP/mock-toolbox-tools/werlist99-aur"
+export WERLIST99_TEST_INSTALL_LOG="$TMP/toolbox-install.log"
+: > "$WERLIST99_TEST_INSTALL_LOG"
+run env PATH="$TMP/mock-toolbox-bin:$PATH" \
+    WERLIST99_TOOLBOX_CONF="$TMP/mock-toolbox.conf" \
+    WERLIST99_BIN="$TMP/mock-toolbox-tools" \
+    "$SCRIPTS/werlist99-toolbox" install-set settings
+expect_rc "toolbox install-set exits 0 with mocked installers" "$RC" 0
+expect_contains "toolbox install-set reports completion" "$LAST_OUT" "Set installed: settings"
+system_installs="$(grep -c '^system pacman -S --needed --noconfirm mock-repo-tool$' "$WERLIST99_TEST_INSTALL_LOG" || true)"
+aur_installs="$(grep -c '^aur install mock-aur-tool$' "$WERLIST99_TEST_INSTALL_LOG" || true)"
+expect_eq "toolbox install-set routes repo package through pacman" "$system_installs" "1"
+expect_eq "toolbox install-set routes AUR package through helper" "$aur_installs" "1"
+: > "$WERLIST99_TEST_INSTALL_LOG"
+expect_fail "toolbox install-set rejects unsafe category" env \
+    PATH="$TMP/mock-toolbox-bin:$PATH" \
+    WERLIST99_TOOLBOX_CONF="$TMP/mock-toolbox.conf" \
+    WERLIST99_BIN="$TMP/mock-toolbox-tools" \
+    "$SCRIPTS/werlist99-toolbox" install-set '../../settings'
+expect_eq "toolbox install-set rejects input before installation" \
+    "$(wc -c < "$WERLIST99_TEST_INSTALL_LOG")" "0"
+unset WERLIST99_TEST_INSTALL_LOG
 export WERLIST99_TOOLBOX_DRYRUN=1 WERLIST99_DEV_DIR="$TMP/dev"
 run "$SCRIPTS/werlist99-toolbox" develop gimp
 expect_contains "develop dry-run clones upstream" "$LAST_OUT" "git clone https://gitlab.gnome.org/GNOME/gimp"
@@ -325,6 +437,13 @@ if command -v repo-add >/dev/null 2>&1; then
     ok "repo-add available (full repo test skipped without root)"
 else
     ok "repo-add absent (builder-only tool; CI Ubuntu has none)"
+fi
+
+echo "== Settings/system wiring =="
+if "$RUST_BIN" check-settings "$ROOT"; then
+    ok "Settings and Arch branding wiring"
+else
+    bad "Settings and Arch branding wiring"
 fi
 
 echo ""

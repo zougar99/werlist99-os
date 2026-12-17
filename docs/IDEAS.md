@@ -156,3 +156,42 @@ Do NOT widen the surface more this milestone. Next milestone = **"a real,
 buildable ISO" (P0)**, then polish the remaining desktop themes (P1). The project
 is feature-wide; it now needs depth: every shipped feature must actually
 do what it says.
+
+---
+
+## 8. Additional whole-OS ideas — 2026-12-15
+
+> Ideas #48–55 remain candidates; #56–63 now have CLI-first implementations
+> documented below. Prioritize reliability, privacy, and accessibility before
+> widening the product surface further.
+
+| # | Idea | What / why | Effort |
+|---|------|-----------|--------|
+| 48 | **Multi-monitor profiles** | Save display arrangement, scale, workspace placement, and preferred layout for desk/dock setups; restore when displays reconnect | M |
+| 49 | **Network repair wizard** | Diagnose Wi-Fi association, DHCP, gateway, DNS, and captive-portal failures in order; explain findings and offer reversible fixes only after confirmation | M |
+| 50 | **Hardware readiness report** | Summarize GPU, Wi-Fi, audio, firmware, suspend, and kernel support for troubleshooting; keep it local by default and redact identifiers before export | M |
+| 51 | **Update safety assistant** | Before a system upgrade, check mirror health and free space, create a Btrfs snapshot when available, show the rollback path, and report what changed | M |
+| 52 | **Storage cleanup preview** | Estimate space used by package cache, logs, and old snapshots; preview reclaimable space and require explicit confirmation—never remove personal files automatically | M |
+| 53 | **Package trust cards** | In the Store, distinguish official repositories, Flatpak, and AUR; show signature/source, maintainer, update age, and risk notes before install | M |
+| 54 | **Ephemeral guest session** | Offer a temporary desktop account whose session data is discarded at logout, suited to shared or demonstration machines | M |
+| 55 | **Accessibility profiles** | Apply tested, reversible presets for text size, contrast, reduced motion, keyboard focus, and pointer visibility; verify that settings work across the desktop, not only QML | M |
+
+---
+
+## 9. More practical whole-OS ideas — 2026-12-15
+
+> These ideas extend the existing privacy-first desktop without adding cloud
+> accounts or silently changing system settings. Initial CLI implementations
+> are available in [system-tools.md](system-tools.md); a full Settings GUI for
+> them and real-device end-to-end validation remain future work.
+
+| # | Idea | What / why | Effort |
+|---|------|-----------|--------|
+| 56 | ✅ **Autostart manager** | Inspect desktop entries and user systemd services; reversible user-scoped enable/disable controls | M |
+| 57 | ✅ **Disk health monitor** | Read local SMART health, temperature, wear, and error counters; warn on concerning values without uploading device details | M |
+| 58 | ✅ **Private local file drop** | One-time LAN link, recipient click-to-download, optional GPG encryption; no account or cloud relay | L |
+| 59 | ✅ **Printer & scanner helper** | Discover CUPS/SANE devices, add driverless IPP/IPPS printers, and queue a test page | M |
+| 60 | ✅ **Pacman transaction history** | Show package changes, same-day Snapper entries when accessible, and a manual recovery guide—no automatic downgrade | M |
+| 61 | ✅ **USB privacy controls** | List/watch removable media, safe eject via UDisks, and control Thunar auto-mount settings for this user | M |
+| 62 | ✅ **Opt-in session restore** | Restore only user-selected desktop app IDs at login; no window titles or document paths are stored | M |
+| 63 | ✅ **Audio device profiles** | List PipeWire nodes and select a default output/input via WirePlumber | M |

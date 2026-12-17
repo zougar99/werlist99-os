@@ -40,6 +40,12 @@ packages/                  # PKGBUILDs (makepkg)
 `makepkg`), publishes them into a local `repo/` (`repo-add`), assembles the
 archiso profile for the chosen edition, and runs `mkarchiso`.
 
+The host needs `archiso`, `base-devel`, `qt6-base`, `qt6-declarative` and
+`qt6-tools` (for `qmake6`), plus `squashfs-tools`, `xorriso`, `mtools`,
+`dosfstools` and `libisoburn`. `build.sh` checks and installs missing packages
+with a full `pacman -Syu`; `makepkg` itself is supplied by the `pacman` package,
+not by a package named `makepkg`.
+
 ## Boot & init
 
 ```yaml

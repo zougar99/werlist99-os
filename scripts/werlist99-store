@@ -96,7 +96,7 @@ case "${1:-}" in
     update)
         sudo pacman -Syu --noconfirm
         have flatpak && flatpak update -y || true
-        "$W/werlist99-debrand" >/dev/null 2>&1 || true
+        sudo "$W/werlist99-debrand" fast >/dev/null 2>&1 || true
         echo "== Store: everything updated"
         ;;
     flatpak)

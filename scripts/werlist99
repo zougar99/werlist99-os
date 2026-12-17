@@ -12,7 +12,7 @@
 #   mode    gaming on|off|auto|status  Gaming Mode
 #   bg      list|suspend|resume|kill|suspend-all|resume-all|auto on|off
 #   passwd  login|format|sudo|type      password manager
-#   settings get|set|list|reset|export|import
+#   settings gui | get|set|list|reset|export|import
 #   features list|status|read
 #   focus start|stop|status                    Focus Mode
 #   child on|off|status                        Child Mode
@@ -33,7 +33,17 @@
 #   private [browser]|status                   Private browsing session
 #   battery status|limit|slow|apply            Battery care
 #   store  search|install|remove|update|rofi   Unified app store
+#   autostart list|enable|disable|service-*    Safe user autostart manager
+#   disk-health [report]                       Local SMART health summary
+#   share send <file> [--encrypt]              One-time local-network file drop
+#   display list                             Read-only connected monitor inventory
+#   printers list|add|test                     CUPS/SANE device setup helper
+#   history list|show                          Pacman transaction history
+#   usb list|watch|eject|auto-mount             Removable-media controls
+#   session available|add|remove|enable|restore Opt-in app session restore
+#   audio status|default                       PipeWire device profiles
 #   toolbox list|search|info|source|install    Open Source Toolbox catalog
+#   settings-module create|validate|path        External QML Settings modules
 #   aur    setup|list|search|install           Curated AUR layer
 #   quicksettings [action]|--list              Quick settings panel (Win+Q)
 #   shortcuts [--print]                        Keyboard cheat-sheet (Win+H)
@@ -69,7 +79,20 @@ case "$CMD" in
     bg)       exec "$BINDIR/werlist99-bg" "$@" ;;
     passwd)   exec "$BINDIR/werlist99-password" "$@" ;;
     format)   exec "$BINDIR/werlist99-format" "$@" ;;
-    settings) exec "$BINDIR/werlist99-settings" "$@" ;;
+    settings)
+        if [ "${1:-}" = "gui" ]; then
+            GUI="${WERLIST99_SETTINGS_GUI:-}"
+            if [ -z "$GUI" ]; then
+                GUI="$(command -v werlist99-settings-gui 2>/dev/null || true)"
+            fi
+            if [ -n "$GUI" ] && [ -x "$GUI" ]; then
+                exec "$GUI"
+            fi
+            echo "Settings GUI is not installed (package: werlist99-settings)." >&2
+            exit 127
+        fi
+        exec "$BINDIR/werlist99-settings" "$@"
+        ;;
     features) exec "$BINDIR/werlist99-features" "$@" ;;
     focus)    exec "$BINDIR/werlist99-focus" "$@" ;;
     child)    exec "$BINDIR/werlist99-child" "$@" ;;
@@ -99,14 +122,24 @@ case "$CMD" in
     shred)      exec "$BINDIR/werlist99-shred" "$@" ;;
     mirrors)    exec "$BINDIR/werlist99-mirrors" "$@" ;;
     toolbox)    exec "$BINDIR/werlist99-toolbox" "$@" ;;
+    settings-module) exec "$BINDIR/werlist99-settings-module" "$@" ;;
     docs)       exec "$BINDIR/werlist99-docs" "$@" ;;
     bus)        exec "$BINDIR/werlist99-bus" "$@" ;;
+    autostart)  exec "$BINDIR/werlist99-autostart" "$@" ;;
+    disk-health|disk) exec "$BINDIR/werlist99-disk-health" "$@" ;;
+    share|drop) exec "$BINDIR/werlist99-share" "$@" ;;
+    display|monitors) exec "$BINDIR/werlist99-display" "$@" ;;
+    printers|printer) exec "$BINDIR/werlist99-printers" "$@" ;;
+    history)    exec "$BINDIR/werlist99-history" "$@" ;;
+    usb)        exec "$BINDIR/werlist99-usb" "$@" ;;
+    session)    exec "$BINDIR/werlist99-session" "$@" ;;
+    audio)      exec "$BINDIR/werlist99-audio" "$@" ;;
 
     update)
         "$BINDIR/werlist99-snapshot" "u-$(date +%Y%m%d)" || true
         sudo pacman -Syu --noconfirm
         if command -v flatpak >/dev/null 2>&1; then flatpak update -y || true; fi
-        "$BINDIR/werlist99-debrand" >/dev/null 2>&1 || true
+        sudo "$BINDIR/werlist99-debrand" fast >/dev/null 2>&1 || true
         echo "== Update complete"
         ;;
 
@@ -194,7 +227,7 @@ case "$CMD" in
     about)
         cat << EOF
 Werlist99 OS $VERSION (codename: Atlas)
-A personal, privacy-first Linux distribution based on Debian 12.
+A personal, privacy-first Linux distribution based on Arch Linux.
 Editions: desktop / core / technician
 Project:  https://github.com/zougar99/werlist99-os
 License:  GPL-3.0

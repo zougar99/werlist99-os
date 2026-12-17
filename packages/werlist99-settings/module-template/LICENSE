@@ -1,0 +1,11 @@
+SPDX-License-Identifier: GPL-3.0-only
+
+Copyright (C) 2024 github.com/zougar99
+
+This module starter is distributed under the GNU General Public License,
+version 3 only. The full license text is available at:
+https://www.gnu.org/licenses/gpl-3.0.txt
+
+Replace this file and the `license` field in manifest.json if your module uses
+a different compatible open-source license. Preserve all notices and terms
+from any code you reuse.

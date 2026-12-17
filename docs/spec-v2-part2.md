@@ -136,7 +136,7 @@ Dotfiles:   werlist99-dotfiles sync script (opt-in)
 
 ```yaml
 Toolkit:    Qt6 + QML (fast, light ~40 MB, modern)
-Framework:  QML pages ← C++ backend (werlist99-bus daemon)
+Framework:  Qt QML pages + C++ action bridge ← Rust/zbus D-Bus daemon
 Launch:     werlist99-settings
 RTL:        Full Arabic right-to-left support
 ```

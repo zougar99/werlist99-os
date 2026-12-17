@@ -88,6 +88,7 @@ mkdir -p "${PKG_ROOT}/_src"
 tar -C "$REPO_ROOT" -czf "$TARBALL" \
     scripts configs \
     packages/werlist99-settings/src \
+    packages/werlist99-settings/module-template \
     build/archiso/airootfs \
     2>/dev/null || true
 

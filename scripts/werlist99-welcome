@@ -9,11 +9,11 @@
 #   werlist99-welcome --force    run even if already done
 #   werlist99-welcome --reset    clear the first-run flag
 #
-# Env: WERLIST99_FIRST_RUN=<path>  override the flag file (tests)
+# Env: WERLIST99_FIRST_RUN=<path>  override the per-user flag file (tests)
 #
 set -euo pipefail
 
-FLAG="${WERLIST99_FIRST_RUN:-/etc/werlist99/first-run}"
+FLAG="${WERLIST99_FIRST_RUN:-${XDG_CONFIG_HOME:-$HOME/.config}/werlist99/first-run}"
 W="$(cd "$(dirname "$0")" && pwd)"
 
 have() { command -v "$1" >/dev/null 2>&1; }
@@ -69,7 +69,7 @@ echo "== Werlist99 OS welcome tour (UI: $gui)"
 # --- 1. Welcome + theme ---
 msg "Welcome to Werlist99 OS" \
 "Welcome to Werlist99 OS!\n\nA fast, private, beautiful system.\nLet's set it up in a few quick steps.\nEverything is optional — you can skip any step."
-theme="$(pick "Choose your theme" "Auto (follow time of day)" "Light" "Dark")"
+theme="$(pick "Choose your theme" "Auto (follow system appearance)" "Light" "Dark")"
 case "$theme" in
     Light) "$W/werlist99-settings" --user set theme.dark false 2>/dev/null || true ;;
     Dark)  "$W/werlist99-settings" --user set theme.dark true 2>/dev/null || true ;;
@@ -110,11 +110,9 @@ esac
 # --- done ---
 msg "All done!" "You are all set.\n\nEverything can be changed later:\n  Settings app  ·  werlist99 settings  ·  werlist99 layout"
 
-if [ -w "$(dirname "$FLAG")" ] 2>/dev/null || [ "$(id -u)" = 0 ]; then
-    mkdir -p "$(dirname "$FLAG")"
-    echo "done" > "$FLAG"
+if mkdir -p "$(dirname "$FLAG")" 2>/dev/null && printf 'done\n' > "$FLAG" 2>/dev/null; then
+    :
 else
-    mkdir -p "$(dirname "$FLAG")" 2>/dev/null && echo "done" > "$FLAG" 2>/dev/null \
-        || echo "!! cannot write $FLAG (run as root once to mark done)" >&2
+    echo "!! cannot write first-run marker: $FLAG" >&2
 fi
 echo "== Welcome tour finished"

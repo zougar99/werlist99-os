@@ -56,7 +56,18 @@ run_action() {
         *"Layout Preset"*) "$W/werlist99-layout" list | rofi -dmenu -p "Layout" 2>/dev/null | awk '{print $1}' | xargs -r "$W/werlist99-layout" set ;;
         *"Lock Screen"*)  swaylock 2>/dev/null || i3lock 2>/dev/null || true ;;
         *Screenshot*)     grim -g "$(slurp 2>/dev/null)" - 2>/dev/null | swappy -f - 2>/dev/null || true ;;
-        *"Full Settings"*) "$W/werlist99-settings" 2>/dev/null || werlist99-settings-gui 2>/dev/null || true ;;
+        *"Full Settings"*)
+            gui="${WERLIST99_SETTINGS_GUI:-}"
+            if [ -z "$gui" ]; then
+                gui="$(command -v werlist99-settings-gui 2>/dev/null || true)"
+            fi
+            if [ -n "$gui" ] && [ -x "$gui" ]; then
+                exec "$gui"
+            fi
+            command -v notify-send >/dev/null 2>&1 \
+                && notify-send "Werlist99 Settings" "Install the werlist99-settings package to use the graphical settings app." 2>/dev/null || true
+            echo "Settings GUI is not installed (package: werlist99-settings)." >&2
+            ;;
         *) echo "unknown action: $1" >&2; return 1 ;;
     esac
 }

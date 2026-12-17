@@ -7,3 +7,7 @@
 
 # Periodic update checker (silent; prompts only when updates exist)
 /usr/local/bin/werlist99-update-check &
+
+# First-login setup is per-user and never needs root. Run in the background so
+# the session panel and D-Bus service can finish starting while dialogs open.
+/usr/local/bin/werlist99-welcome &

@@ -30,7 +30,7 @@ Presentation
                     color: "#CDD6F4"
                 }
                 Text {
-                    text: qsTr("A light and fast Linux distribution built on Debian 13")
+                    text: qsTr("A light and fast personal desktop system built on Arch Linux")
                     anchors.horizontalCenter: parent.horizontalCenter
                     font.pixelSize: 18
                     color: "#A6ADC8"

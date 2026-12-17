@@ -1,28 +1,49 @@
 #!/bin/bash
 #
-# werlist99-debrand - remove distro/debian logos from the visible UI (S12)
+# werlist99-debrand - apply Werlist99 branding on Arch Linux.
 # Usage: sudo werlist99-debrand [fast|full]
+# `full` refreshes the initramfs after applying the Plymouth theme; `fast`
+# updates the remaining system branding without rebuilding the initramfs.
 #
 set -euo pipefail
 
 MODE="${1:-full}"
+case "$MODE" in
+    fast|full) ;;
+    *) echo "usage: sudo werlist99-debrand [fast|full]" >&2; exit 2 ;;
+esac
 
-# 1. Plymouth theme is already werlist99 (no Tux) when built from ISO.
-if [ "$MODE" = "full" ]; then
-    echo "[1/5] Plymouth theme"
-    if [ -f /usr/share/plymouth/themes/werlist99/werlist99.plymouth ]; then
-        update-alternatives --set default.plymouth \
-            /usr/share/plymouth/themes/werlist99/werlist99.plymouth
-        update-initramfs -u
-    fi
-elif [ "$MODE" = "fast" ]; then
-    echo "[1/5] Plymouth (skip: requires initramfs rebuild)"
+if [ "$(id -u)" -ne 0 ]; then
+    echo "werlist99-debrand must run as root (try: sudo werlist99-debrand $MODE)" >&2
+    exit 1
 fi
 
-# 2. Firefox: blank home + new tab (GPO policies)
+# 1. Plymouth (Arch uses mkinitcpio, not update-alternatives/update-initramfs).
+if [ "$MODE" = "full" ]; then
+    echo "[1/5] Plymouth theme"
+    PLYMOUTH_CONF=/etc/plymouth/plymouthd.conf
+    if [ -f "$PLYMOUTH_CONF" ]; then
+        if grep -q '^Theme=' "$PLYMOUTH_CONF"; then
+            sed -i 's/^Theme=.*/Theme=werlist99/' "$PLYMOUTH_CONF"
+        else
+            printf '\nTheme=werlist99\n' >> "$PLYMOUTH_CONF"
+        fi
+        if command -v mkinitcpio >/dev/null 2>&1; then
+            mkinitcpio -P || echo "!! initramfs refresh failed; run: sudo mkinitcpio -P" >&2
+        else
+            echo "!! mkinitcpio is unavailable; Plymouth will apply on the next initramfs build" >&2
+        fi
+    else
+        echo "!! Plymouth config not found: $PLYMOUTH_CONF" >&2
+    fi
+else
+    echo "[1/5] Plymouth (skip: use full mode to rebuild initramfs)"
+fi
+
+# 2. Firefox: blank home + new tab, using Arch's Firefox policy directory.
 echo "[2/5] Firefox policies"
-mkdir -p /etc/firefox-esr/policies
-cat > /etc/firefox-esr/policies/policies.json <<'EOF'
+install -d -m 755 /etc/firefox/policies
+cat > /etc/firefox/policies/policies.json <<'EOF'
 {
   "policies": {
     "Homepage": { "URL": "about:blank" },
@@ -36,7 +57,7 @@ cat > /etc/firefox-esr/policies/policies.json <<'EOF'
 }
 EOF
 
-# 3. MOTD with custom banner
+# 3. MOTD with the current base identity.
 echo "[3/5] MOTD"
 cat > /etc/motd <<'EOF'
 
@@ -44,20 +65,22 @@ cat > /etc/motd <<'EOF'
 | |     |  _ \|  _ \|  _ \|  _ \ / _ \
 | |___  | |_) | |_) | |_) | |_) | | | |
 |_____| |  __/|  __/|  __/|  _ <| |_| |
-         |_|   |_|   |_|   |_| \_\\___/
-    Werlist99 OS 1.0 "Atlas" — Debian 12
+         |_|   |_|   |_|   |_| \_\___/
+    Werlist99 OS 1.0 "Atlas" — Arch Linux
 
 Commands: werlist99 status | werlist99 update | werlist99 clean
 EOF
 
-# 4. os-release (keep Debian codename visible; PRETTY_NAME → Werlist99)
+# 4. Keep Arch as the machine-readable base while branding its display name.
 echo "[4/5] os-release"
-if [ "$MODE" = "full" ]; then
-    sed -i 's/^PRETTY_NAME=.*/PRETTY_NAME="Werlist99 OS 1.0 Atlas"/' /etc/os-release
-    sed -i 's/^NAME=.*/NAME="Werlist99 OS"/' /etc/os-release
+if [ -f /etc/os-release ]; then
+    sed -i \
+        -e 's/^NAME=.*/NAME="Werlist99 OS"/' \
+        -e 's/^PRETTY_NAME=.*/PRETTY_NAME="Werlist99 OS 1.0 Atlas"/' \
+        /etc/os-release
 fi
 
-# 5. Terminal banner for login shells
+# 5. Terminal banner for login shells.
 echo "[5/5] Shell welcome"
 cat > /etc/profile.d/werlist99-banner.sh <<'EOF'
 [ -n "$BASH_VERSION" ] && [ -z "$SSH_CONNECTION" ] && [ -z "$WERLIST99_BANNER_SHOWN" ] && {

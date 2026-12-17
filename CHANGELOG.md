@@ -4,6 +4,37 @@
 
 - Removed the Nova layout, its dedicated sidebar, stats and notification widgets, and its planned theme extension at the user's request. Existing users with Nova selected should switch to an available layout. Historical release notes below describe previous versions.
 
+## [Unreleased] - Whole-system helper tools
+
+- Added Rust-backed CLI tools for user autostart/services, local SMART health,
+  one-time LAN file sharing (optional GPG encryption), CUPS/SANE printers,
+  pacman transaction history, removable USB controls, opt-in app session
+  restore, and PipeWire device selection.
+- Routed all eight tools through `werlist99`, added feature-registry entries,
+  Desktop runtime packages, CI help checks, unit tests, and
+  [docs/system-tools.md](docs/system-tools.md).
+- These are CLI-first implementations; Settings GUI pages and full Arch
+  hardware/session runtime validation remain outstanding.
+
+## [Unreleased] - Rust runtime migration
+
+### Migrated
+- Replaced the six project-owned Python runtime helpers (`werlist99-bus`,
+  `werlist99-layout`, `werlist99-search`, `werlist99-aur`,
+  `werlist99-appmenu`, and `werlist99-migrate`) with Rust subcommands behind
+  lightweight shell launchers in `werlist99-tools`.
+- Moved repository/Settings wiring checks and package-release metadata
+  generation from inline Python to Rust.
+
+### Packaging and validation
+- `werlist99-base` builds and installs the shared Rust CLI; the Settings GUI
+  remains Qt/C++ and QML and depends on the base package for the D-Bus service.
+- Removed direct Python, pip, and PyGObject runtime dependencies after checking
+  that Werlist99 scripts no longer invoke Python. Arch package dependencies
+  continue to be resolved by pacman.
+- Added Rust unit/build checks, formatter validation, and a Rust-backed D-Bus
+  smoke test to CI.
+
 ## [Unreleased] - V4.6 (Real ISO pipeline, honesty pass, brand kit)
 
 ### Removed
@@ -259,15 +290,15 @@
 ## [Unreleased] - V3.1 (15 features fully implemented)
 
 ### Added — Settings App D-Bus backend (spec §7.3)
-- `werlist99-bus` — Python/Gio D-Bus service owning `org.werlist99.Settings`
+- `werlist99-bus` — Rust/zbus D-Bus service owning `org.werlist99.Settings`
   on the session bus: `Get`/`Set` (settings store), `GetFeatures` (registry),
   `RunCli` (read-only whitelisted werlist99 commands), `Status`.
   Client mode: `werlist99 bus get|set|features|call|run|status`.
 - user unit `etc/systemd/user/werlist99-bus.service` + labwc `autostart`
   entry (`~/.config/labwc/autostart`) start it at session login.
 - hook now installs `werlist99-bus`; CI script inventory → 39 scripts.
-- Backs the QML app via D-Bus (spec §7.3); python3-gi already a dependency
-  (desktop dev packages).
+- Backs the QML app via D-Bus (spec §7.3); the Rust service ships with
+  `werlist99-base` and needs no language binding at runtime.
 
 ### Added — full feature implementations
 - **All 15 extra features implemented** (CLI backends complete):
@@ -315,7 +346,7 @@
 ### Added — V3 (15 extra features scaffold + expanded CLI)
 - **Desktop package list** expanded: Thunar plugins, gvfs-backends, Samba/NFS,
   printing stack (CUPS + sane), TLP, power management, full fonts/icons,
-  Tesseract OCR, dev tools (jq, python3), live-boot/live-config, 20+
+  Tesseract OCR, dev tools (jq), live-boot/live-config, 20+
   utility CLI helpers (bat, fzf, fd, rg, ncdu, etc.), ublock-origin.
 - **Core package list** fully fleshed out (was abbreviated in V2); light
   substitute apps: pcmanfm, xfce4-terminal, falkon, mupdf, feh.
